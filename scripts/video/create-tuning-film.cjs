@@ -2,7 +2,7 @@
 
 // Offline film renderer. Hexo can require this file without Canvas or side effects.
 // NODE_PATH=/home/jnq/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules \
-//   node scripts/video/create-tuning-film.cjs --preview-dir /tmp/tuning-film-wordless-preview
+//   node scripts/video/create-tuning-film.cjs --preview-dir /tmp/tuning-film-preview
 //   node scripts/video/create-tuning-film.cjs --motion-preview /tmp/tuning-motion-review.mp4
 const fs = require('node:fs');
 const path = require('node:path');
@@ -13,8 +13,10 @@ let createCanvas, loadImage, GlobalFonts;
 const ROOT = path.resolve(__dirname, '../..');
 const ASSETS = path.join(ROOT, '规划/视频/20261104-小胖子调车/assets');
 const FONT = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc';
-const WIDTH = 1280, HEIGHT = 720, FPS = 24, DURATION = 75;
-const PREVIEW_TIMES = [0, 7, 14, 22, 25, 29, 31, 38, 41, 48, 50, 59, 64, 68, 74];
+const WIDTH = 1280, HEIGHT = 720, FPS = 24, DURATION = 50;
+const REPLAN = [10.5, 16], FINISH_SHOT = 44.75, SIGN_OFF = 47.4;
+const PREVIEW_TIMES = [0, 5, 9.5, 10.6, 13.5, 15.7, 17, 21.5, 23.7, 25.3, 28.7,
+  30.3, 34, 36.2, 37.8, 42, 44.5, 45, 49.5];
 const C = { paper: '#f5f0e6', ink: '#214b3b', orange: '#d98a45' };
 // Inspected engineer-laptop.png (1263x1246): first-cell interior coordinates.
 // The other poses share this screen/desk registration; only the body above it changes.
@@ -24,10 +26,10 @@ const LAPTOP_LANDMARKS = {
   feet: [[112,562],[258,604],[574,529],[461,487],[211,557],[345,569],[409,552]],
 };
 // Optional sound descriptions, never burned into the picture.
-const CAPTIONS = [[0, 8, '[轻音乐，键盘敲击声]'], [8, 15, '[电机短响，履带转动后停下]'],
-  [15, 24, '[轻音乐继续，电机安静下来]'], [24, 32, '[柔和启动提示音，电机低鸣]'],
-  [32, 58, '[履带与电机转动声，间歇停顿]'], [58, 66, '[履带缓转后停下]'],
-  [66, 75, '[轻快提示音，音乐渐弱]']];
+const CAPTIONS = [[0, 3, '[轻音乐，键盘敲击声]'], [3, 9, '[电机轻响，履带转动后停下]'],
+  [10.5, 16, '[轻音乐继续，键盘敲击声]'], [16, 24, '[短提示音，履带重新转动]'],
+  [24, 37.75, '[电机声随转向短促起伏]'], [37.75, 44, '[履带逐渐放慢，电机声渐弱]'],
+  [44.75, DURATION, '[完成提示音，音乐渐弱]']];
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, p) => a + (b - a) * p;
 const ease = p => { p = clamp(p); return p * p * (3 - 2 * p); };
@@ -35,11 +37,20 @@ const smoother = p => { p = clamp(p); return p * p * p * (10 + p * (-15 + 6 * p)
 const ROUTE = [[610, 394], [690, 416], [845, 415], [963, 391],
   [935, 355], [815, 341], [675, 345], [611, 374], [610, 394]];
 const CONE = { x: 820, y: 380 };
-// Stops are intentional match-cut opportunities, not invisible shell dissolves.
-const RUNS = [[8, 14.2, 0, .13, 0], [30.8, 40, .13, .36, 0],
-  [41.8, 49, .36, .48, 2], [51, 58, .48, .78, 3], [60, 66, .78, 1, 1]];
+// The four source orientations are discrete. Do not swap a visible body;
+// each direction change lands during a brief insert with the rover off camera.
+const TURN_SHOTS = [
+  { name: 'monitor', start: 23.65, pivot: 24.32, end: 25.25, cell: 2 },
+  { name: 'cone', start: 28.65, pivot: 29.32, end: 30.25, cell: 3 },
+  { name: 'return-monitor', start: 36.15, pivot: 36.82, end: 37.75, cell: 1 },
+];
+const RUNS = [[3, 9, 0, .13], [16.7, 24, .13, .36], [24.65, 29, .36, .48],
+  [29.65, 36.5, .48, .78], [37.15, 44, .78, 1]];
 const perspectiveAt = y => 1 + (y - 390) * .0018;
-const reviewTimeAt = t => t + 36;
+const reviewTimeAt = t => t + 23;
+const turnShotAt = t => TURN_SHOTS.find(shot => t >= shot.start && t < shot.end);
+const shotAt = t => t < REPLAN[0] ? 'test' : t < REPLAN[1] ? 'replan' : t >= FINISH_SHOT ? 'finish' : turnShotAt(t)?.name || 'follow';
+const planAt = t => ease((t - 11.6) / 3.5);
 function line(ctx, points, color, width = 2) {
   ctx.beginPath(); ctx.moveTo(...points[0]);
   for (const p of points.slice(1)) ctx.lineTo(...p);
@@ -56,9 +67,17 @@ const ROUTE_SAMPLES = Array.from({ length: 801 }, (_, i) => catmull(ROUTE, i / 8
 const DISTANCE = [0];
 for (let i = 1; i < ROUTE_SAMPLES.length; i++) DISTANCE.push(DISTANCE[i - 1] + Math.hypot(
   ROUTE_SAMPLES[i][0] - ROUTE_SAMPLES[i - 1][0], ROUTE_SAMPLES[i][1] - ROUTE_SAMPLES[i - 1][1]));
+function routeIndex(d) {
+  let lo = 1, hi = DISTANCE.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (DISTANCE[mid] < d) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
 function routeAt(p) {
-  const d = clamp(p) * DISTANCE.at(-1);
-  let i = 1; while (i < DISTANCE.length - 1 && DISTANCE[i] < d) i++;
+  const d = clamp(p) * DISTANCE.at(-1), i = routeIndex(d);
   const f = (d - DISTANCE[i - 1]) / (DISTANCE[i] - DISTANCE[i - 1]);
   return { x: lerp(ROUTE_SAMPLES[i - 1][0], ROUTE_SAMPLES[i][0], f),
     y: lerp(ROUTE_SAMPLES[i - 1][1], ROUTE_SAMPLES[i][1], f),
@@ -71,12 +90,12 @@ function progressAt(t) {
   }
   return 1;
 }
-function viewAt(t) { return t < 41.1 ? 0 : t < 50.2 ? 2 : t < 59 ? 3 : 1; }
+function viewAt(t) { return TURN_SHOTS.findLast(shot => t >= shot.pivot)?.cell ?? 0; }
 function speedAt(t) {
   const dt = .002;
   return Math.max(0, (progressAt(t + dt) - progressAt(t - dt)) * DISTANCE.at(-1) / (2 * dt));
 }
-function poseAt(t) { return t >= 14.5 && t < 23.7 ? 2 : t >= 66 ? 3 : 0; }
+function poseAt(t) { return t >= FINISH_SHOT ? 3 : 0; }
 // Independent near/far tread intervals, in normalized source-cell x. Their
 // actual lower alpha silhouette is sampled at load time, rather than using
 // either the four-cell union or the frontmost wheel as the ground origin.
@@ -167,13 +186,14 @@ function drawRover(ctx, assets, t, override) {
     line(ctx, [[wx+Math.cos(a)*2.8, wy+Math.sin(a)*4], [wx-Math.cos(a)*2.8, wy-Math.sin(a)*4]], '#e5d3ab90', 1.1);
   }
   const radar = [[354,156],[273,156],[346,118],[281,118]][cell], [rx,ry] = reg.point(radar);
-  if (t > 29.3 || t < 15) {
-    ctx.save(); ctx.translate(rx,ry); ctx.scale(1,.42); ctx.rotate(t*1.9);
+  const spin = t < 9.6 ? 1 - ease((t - 9) / .6) : ease((t - 15.9) / .8) * (1 - ease((t - 44) / 1));
+  if (spin > 0) {
+    ctx.save(); ctx.globalAlpha = spin; ctx.translate(rx,ry); ctx.scale(1,.42); ctx.rotate(t*1.9);
     line(ctx, [[0,0],[8,0]], '#fff2b3c0', 1.5); ctx.restore();
   }
-  if(t>=25){
+  if(t>=15.9){
     const light=reg.point([[511,351],[116,351],[171,325],[456,325]][cell]);
-    const intensity=ease((t-25)/4.2);
+    const intensity=ease((t-15.9)/.8);
     ctx.save();ctx.globalAlpha=intensity;ctx.shadowColor='#d4e0a8';ctx.shadowBlur=5;
     ctx.fillStyle='#c2d99c';ctx.beginPath();ctx.arc(...light,2.1,0,Math.PI*2);ctx.fill();ctx.restore();
   }
@@ -187,10 +207,19 @@ function drawCone(ctx) {
   ctx.beginPath();ctx.moveTo(x-13,y-3);ctx.lineTo(x-5,y-40);ctx.quadraticCurveTo(x,y-44,x+5,y-40);ctx.lineTo(x+13,y-3);ctx.quadraticCurveTo(x,y+3,x-13,y-3);ctx.fillStyle=g;ctx.fill();
   line(ctx,[[x-9,y-21],[x+9,y-21]],'#f6ead0',6);
 }
+function routeTrace(progress) {
+  const end = routeAt(progress);
+  return [...ROUTE_SAMPLES.slice(0, routeIndex(progress * DISTANCE.at(-1))), [end.x, end.y]];
+}
 function drawFloorMarks(ctx,t) {
-  // Thin chalk on the existing ground, not a diagram over the footage.
-  ctx.save();ctx.globalAlpha=.2;ctx.setLineDash([2,16]);line(ctx,ROUTE_SAMPLES,'#8f9177',1.2);ctx.setLineDash([]);
-  if(t>32){ctx.globalAlpha=.34;line(ctx,ROUTE_SAMPLES.slice(0,Math.max(2,Math.round(progressAt(t)*800))),C.orange,1.8);}
+  const plan = planAt(t), progress = progressAt(t);
+  ctx.save();
+  if (plan > 0) {
+    ctx.globalAlpha = .36; ctx.setLineDash([3, 6]); line(ctx, routeTrace(plan), '#877961', 1.5); ctx.setLineDash([]);
+  }
+  if (progress > 0) {
+    ctx.globalAlpha = .63; line(ctx, routeTrace(progress), C.orange, 1.9);
+  }
   ctx.restore();
 }
 function drawEngineer(ctx, sheet, t) {
@@ -208,7 +237,7 @@ function drawEngineer(ctx, sheet, t) {
   sourceCell(ctx,sheet,poseAt(t),x,y,scale);
   ctx.restore();
   ctx.save();ctx.beginPath();ctx.rect(x-3,split,sheet.w*scale+6,sheet.h*scale);ctx.clip();sourceCell(ctx,sheet,0,x,y,scale);ctx.restore();
-  const typing=poseAt(t)===0&&(t<7.5||(t>=31.2&&t<35));
+  const typing=poseAt(t)===0&&(t<3||(t>=REPLAN[0]&&t<15.7));
   if(typing){
     // One opaque patch from the SAME pose. A small press and release, not a
     // translucent second hand. Maximum displacement is <1.3 output px here.
@@ -221,29 +250,33 @@ function drawEngineer(ctx, sheet, t) {
   const corners=LAPTOP_LANDMARKS.screen;
   const at=(a,b)=>[x+lerp(lerp(corners[0][0],corners[1][0],a),lerp(corners[3][0],corners[2][0],a),b)*scale,
     y+lerp(lerp(corners[0][1],corners[1][1],a),lerp(corners[3][1],corners[2][1],a),b)*scale];
-  ctx.save();ctx.globalAlpha=.44;line(ctx,[at(.14,.7),at(.32,.42),at(.57,.58),at(.81,.25)],C.ink,1);
-  const p=t<8?clamp(t/7):progressAt(t),q=catmull([[.14,.7],[.32,.42],[.57,.58],[.81,.25]],p);
-  const dot=at(...q);ctx.fillStyle=C.orange;ctx.beginPath();ctx.arc(...dot,1.5,0,Math.PI*2);ctx.fill();ctx.restore();
+  // One path drives the laptop marker, the chalk trace and the rover.
+  const map = (x, y) => at(.19 + (x - 610) / 360 * .63, .73 - (y - 341) / 80 * .5);
+  const plan = planAt(t), progress = progressAt(t), r = routeAt(progress);
+  ctx.save();ctx.globalAlpha=.78;
+  if (plan > 0) line(ctx, routeTrace(plan).map(([x,y]) => map(x,y)), C.ink, .85);
+  if (progress > 0) line(ctx, routeTrace(progress).map(([x,y]) => map(x,y)), C.orange, 1);
+  const dot=map(r.x,r.y);ctx.fillStyle=progress===1 ? C.ink : C.orange;ctx.beginPath();ctx.arc(...dot,1.6,0,Math.PI*2);ctx.fill();ctx.restore();
 }
 function cameraAt(t) {
-  const r=routeAt(progressAt(t));let z,fx,fy;
-  if(t<7.5){z=lerp(2.02,1.87,ease(t/7.5));fx=405;fy=330;}
-  else if(t<14.5){z=lerp(1.55,1.82,ease((t-7.5)/7));fx=r.x-15;fy=r.y-40;}
-  else if(t<23.7){z=1.94;fx=402;fy=329;}
-  else if(t<26.5){z=1.3;fx=600;fy=365;}
-  else if(t<31.2){z=lerp(2.7,3.35,ease((t-26.5)/4.7));fx=r.x+10;fy=r.y-103;}
-  else if(t<40){z=lerp(1.7,1.42,ease((t-31.2)/8.8));fx=r.x;fy=r.y-45;}
-  else if(t<41.1){z=2.8;fx=r.x;fy=r.y-46;}
-  else if(t<41.8){z=4;fx=r.x+4;fy=r.y-109;}
-  else if(t<49){z=1.78;fx=r.x;fy=r.y-46;}
-  else if(t<50.2){z=2.8;fx=r.x;fy=r.y-46;}
-  else if(t<51){z=4;fx=r.x;fy=r.y-110;}
-  else if(t<58){z=lerp(1.65,1.36,ease((t-51)/7));fx=r.x;fy=r.y-42;}
-  else if(t<59){z=2.8;fx=r.x;fy=r.y-46;}
-  else if(t<60){z=3.9;fx=r.x;fy=r.y-110;}
-  else if(t<66){z=lerp(1.52,1.25,ease((t-60)/6));fx=lerp(r.x,620,ease((t-62)/4));fy=365;}
-  else if(t<69){z=lerp(1.9,1.82,ease((t-66)/3));fx=405;fy=328;}
-  else{z=lerp(1.25,1.08,ease((t-69)/3));fx=620;fy=365;}
+  const r=routeAt(progressAt(t)), shot=shotAt(t);let z,fx,fy;
+  if(shot==='test'){
+    const p=ease(t/9.5);z=lerp(1.95,1.51,p);fx=lerp(425,570,p);fy=lerp(330,365,p);
+  } else if(shot==='replan'){
+    const p=ease((t-REPLAN[0])/(REPLAN[1]-REPLAN[0]));z=lerp(2.72,3.14,p);fx=lerp(358,384,p);fy=288;
+  } else if(shot==='monitor'){
+    z=2.7;fx=386;fy=301;
+  } else if(shot==='cone'){
+    z=6.4;fx=761;fy=361;
+  } else if(shot==='return-monitor'){
+    z=3.6;fx=421;fy=339;
+  } else if(shot==='finish'){
+    const p=ease((t-FINISH_SHOT)/(DURATION-FINISH_SHOT));z=lerp(1.80,1.16,p);fx=lerp(482,600,p);fy=lerp(348,366,p);
+  } else {
+    const widen=ease((t-38)/6);
+    z=lerp(1.67,1.31,widen);fx=lerp(610+(r.x-720)*.46,570,widen);
+    fy=lerp(364+(r.y-385)*.24,365,widen);
+  }
   return {z,dx:clamp(640-z*fx,WIDTH*(1-z),0),dy:clamp(360-z*fy,HEIGHT*(1-z),0)};
 }
 function createRenderer(assets) {
@@ -256,8 +289,8 @@ function createRenderer(assets) {
     const r=routeAt(progressAt(t));
     if(r.y<CONE.y){drawRover(ctx,assets,t);drawCone(ctx);}else{drawCone(ctx);drawRover(ctx,assets,t);}
     ctx.restore();
-    // The only typography in the picture: a quiet sign-off after 72 seconds.
-    if(t>=72.5){ctx.save();ctx.globalAlpha=ease((t-72.5)/1.1);ctx.font='19px FilmCJK';ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillStyle=C.ink;ctx.fillText('江南的机器人手记',1230,682);ctx.restore();}
+    // The only typography in the picture: a quiet ending sign-off.
+    if(t>=SIGN_OFF){ctx.save();ctx.globalAlpha=ease((t-SIGN_OFF)/1.1);ctx.font='19px FilmCJK';ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillStyle=C.ink;ctx.fillText('江南的机器人手记',1230,682);ctx.restore();}
     return canvas;
   }};
 }
@@ -308,7 +341,7 @@ function writeAudio(filename, review = false) {
   const scale = [261.6256, 293.6648, 329.6276, 391.9954, 440];
   const melody = [0, 2, 3, 2, 1, -1, 0, 4, 3, -1, 2, 1, 0, -1, 1, -1];
   for (let beat = 0; beat * .625 < DURATION - 1; beat++) {
-    const start = beat * .625 + .5, quiet = start >= 15 && start < 29 ? .65 : 1;
+    const start = beat * .625 + .5, quiet = 1 - .24 * ease((start-10)/1.5) * (1-ease((start-15)/1.5));
     const key = melody[beat % melody.length];
     if (key >= 0) note(start, 1.55, scale[key], .055 * quiet);
     if (beat % 4 === 0) note(start, 2, [130.8128, 110, 98, 130.8128][Math.floor(beat / 4) % 4], .055 * quiet, true);
@@ -323,10 +356,10 @@ function writeAudio(filename, review = false) {
       samples[i] += ((seed / 4294967296) * 2 - 1) * gain * Math.exp(-t * 110);
     }
   }
-  for (const [a, b] of [[.2, 7.3], [31.2, 34.8]]) {
+  for (const [a, b] of [[.2, 2.8], [10.8, 15.65]]) {
     for (let t = a; t < b; t += .21) { tick(t); tick(t + .072, .025, .022); }
   }
-  note(29.2, .32, 392, .045); note(29.45, .5, 523.251, .04);
+  note(16.15, .32, 392, .045); note(16.4, .5, 523.251, .04);
 
   for (const [a, b] of RUNS) {
     for (let i = Math.floor(a * rate); i < Math.floor(b * rate); i++) {
@@ -334,7 +367,8 @@ function writeAudio(filename, review = false) {
       samples[i] += .023 * envelope * (Math.sin(t * Math.PI * 2 * 84 + .9 * Math.sin(t * 4)) + .35 * Math.sin(t * Math.PI * 2 * 168));
     }
   }
-  [523.251, 659.255, 783.991].forEach((f, i) => note(66.2 + i * .16, 1.2, f, .055));
+  for (const {pivot} of TURN_SHOTS) note(pivot - .18, .42, 90, .019, true);
+  [523.251, 659.255, 783.991].forEach((f, i) => note(FINISH_SHOT + i * .16, 1.2, f, .055));
   const count = rate * (review ? 8 : DURATION);
   const wav = Buffer.alloc(44 + count * 2); wav.write('RIFF', 0); wav.writeUInt32LE(36 + count * 2, 4);
   wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
@@ -375,7 +409,7 @@ async function encode(renderer, audio, destination, review = false) {
   const child = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'warning', '-y',
     '-f', 'rawvideo', '-pixel_format', 'rgba', '-video_size', `${WIDTH}x${HEIGHT}`, '-framerate', String(FPS), '-i', 'pipe:0',
     '-i', audio, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'libx264', '-preset', 'medium',
-    '-b:v', '1250k', '-maxrate', '1650k', '-bufsize', '3300k', '-pix_fmt', 'yuv420p',
+    '-crf', '18', '-maxrate', '2800k', '-bufsize', '5600k', '-pix_fmt', 'yuv420p',
     '-r', String(FPS), '-g', '48', '-c:a', 'aac', '-b:a', '112k', '-ar', '44100', '-ac', '2',
     '-t', String(duration), '-movflags', '+faststart', '-metadata', 'title=机器人调试日常',
     '-metadata', 'comment=原创概念动画，非比赛实录；原创合成音乐和音效，无真人旁白。', destination], { stdio: ['pipe', 'ignore', 'pipe'] });
@@ -429,5 +463,5 @@ async function main() {
   } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 }
 if (require.main === module) main().catch(e => { console.error(e.message); process.exitCode = 1; });
-module.exports = { CAPTIONS, ROUTE, RUNS, CONTACTS, PREVIEW_TIMES, progressAt, routeAt, poseAt, viewAt, speedAt, cameraAt,
+module.exports = { DURATION, FPS, SIGN_OFF, CAPTIONS, ROUTE, RUNS, TURN_SHOTS, CONTACTS, PREVIEW_TIMES, progressAt, routeAt, poseAt, viewAt, speedAt, shotAt, cameraAt,
   roverRegistration, contactDebug, reviewTimeAt, writeAudio, subtitles, loadAssets, createRenderer, inspectMovie };

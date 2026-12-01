@@ -111,12 +111,12 @@ function postCard(p, base = '', filter = false) {
     <div class="testground-scene" aria-hidden="true"><img class="testground-art" src="/img/fieldnotes/hero-testground-4bfaf6cf83.webp" alt="" width="1685" height="933" fetchpriority="high"><span class="scene-note">先跑一圈？<span>↘</span></span><span class="scene-cross cross-one">＋</span><span class="scene-cross cross-two">＋</span><svg class="scene-axis" viewBox="0 0 100 80"><path d="M24 8v50h58m-63-44 5-6 5 6m47 39 6 5-6 5" fill="none" stroke="currentColor" stroke-width="1"/><text x="9" y="73">O</text><text x="28" y="13">y</text><text x="85" y="63">x</text></svg></div>
     <span class="scene-disclosure brush-label">概念插画 · 非比赛实录</span>
     <details class="tuning-player" data-tuning-player>
-      <summary>${icon('play')}<span class="watch-label">看一段调车日常</span><span class="return-label">收起短片，返回试验场</span><span class="film-duration">01:15</span></summary>
+      <summary>${icon('play')}<span class="watch-label">看一段调车日常</span><span class="return-label">收起短片，返回试验场</span><span class="film-duration">00:50</span></summary>
       <figure class="tuning-screen"><video controls playsinline preload="none" poster="/img/workshop/tuning-film-poster.webp" width="1280" height="720" aria-label="播放机器人调试日常短片" aria-describedby="tuning-video-caption">
         <source src="/media/tuning-workshop.mp4" type="video/mp4">
         <track kind="captions" src="/media/tuning-workshop.zh-CN.vtt" srclang="zh-CN" label="声音说明">
         您的浏览器不支持视频播放，可<a href="/media/tuning-workshop.mp4" download>下载短片 MP4</a>观看。
-      </video><figcaption id="tuning-video-caption"><strong>工位日常</strong><small>75秒无对白概念短片 · 非比赛实录</small></figcaption></figure>
+      </video><figcaption id="tuning-video-caption"><strong>工位日常</strong><small>50秒无对白概念短片 · 非比赛实录</small></figcaption></figure>
     </details>
   </figure>
 </section>

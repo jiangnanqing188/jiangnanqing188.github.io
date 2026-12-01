@@ -134,7 +134,7 @@ function checkUiRedesign() {
     const caption = elements(hero.inner, 'figcaption').find(item => item.attrs.id && (video.attrs['aria-describedby'] || '').split(/\s+/).includes(item.attrs.id));
     assert.ok(caption, 'Video must reference its figcaption');
     assert.equal(text(elements(caption.inner, 'strong')[0]?.inner || '').trim(), '工位日常', 'Use the neutral hero caption');
-    contains(caption.inner, '75秒无对白概念短片 · 非比赛实录', 'Dialogue-free concept film disclosure');
+    contains(caption.inner, '50秒无对白概念短片 · 非比赛实录', 'Dialogue-free concept film disclosure');
     assert.ok(!/小胖子调车/.test(text(hero.inner) + video.attrs['aria-label']), 'Do not retain the old literal film title');
     assert.ok(!/筹备中/.test(text(hero.inner)), 'Completed animation must not be marked in preparation');
     assert.ok(!('src' in video.attrs), 'Use the single typed local MP4 source');

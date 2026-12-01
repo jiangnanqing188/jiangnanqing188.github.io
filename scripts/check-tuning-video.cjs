@@ -9,11 +9,13 @@ function checkTuningVideo() {
   const {execFileSync} = require('node:child_process');
   const {createHash} = require('node:crypto');
   const {TextDecoder} = require('node:util');
+  const {DURATION, FPS, subtitles: renderSubtitles} = require('./video/create-tuning-film.cjs');
   const root = path.resolve(__dirname, '..');
   const media = '/media/tuning-workshop.mp4';
   const subtitles = '/media/tuning-workshop.zh-CN.vtt';
+  const poster = '/img/workshop/tuning-film-poster.webp';
   const buffers = new Map();
-  for (const url of [media, subtitles]) {
+  for (const url of [media, subtitles, poster]) {
     const source = path.join(root, 'source', url);
     const generated = path.join(root, 'public', url);
     assert.ok(fs.existsSync(source), `Missing real source asset: ${source}`);
@@ -33,7 +35,7 @@ function checkTuningVideo() {
     .map(match => [match[1].toLowerCase(), match[2] ?? match[3] ?? match[4] ?? '']));
   const tags = name => [...videos[0][1].matchAll(new RegExp(`<${name}\\b[^>]*>`, 'gi'))].map(match => attrs(match[0]));
   const videoAttributes = attrs(videos[0][0].match(/^<video\b[^>]*>/i)[0]);
-  assert.equal(videoAttributes.poster, '/img/workshop/tuning-film-poster.webp', 'Use the actual film-frame poster, not the desktop illustration');
+  assert.equal(videoAttributes.poster, poster, 'Use the actual film-frame poster, not the desktop illustration');
   const sources = tags('source');
   const tracks = tags('track');
   assert.equal(sources.length, 1, 'Expected one native video source');
@@ -50,7 +52,10 @@ function checkTuningVideo() {
     '-v', 'error', '-show_format', '-show_streams', '-of', 'json', path.join(root, 'source', media)
   ], {encoding: 'utf8'}));
   const duration = Number(probe.format.duration);
-  assert.ok(duration > 60 && Math.abs(duration - 75) <= 1, `Expected about 75 seconds (74–76), got ${duration}`);
+  assert.ok(Math.abs(duration - DURATION) < .1, `Expected ${DURATION} seconds, got ${duration}`);
+  const clock = `${String(Math.floor(DURATION / 60)).padStart(2, '0')}:${String(DURATION % 60).padStart(2, '0')}`;
+  assert.ok(html.includes(`<span class="film-duration">${clock}</span>`), 'Homepage badge must match rendered duration');
+  assert.ok(html.includes(`${DURATION}秒无对白概念短片 · 非比赛实录`), 'Homepage caption must match rendered duration');
   const videoStreams = probe.streams.filter(stream => stream.codec_type === 'video');
   const audioStreams = probe.streams.filter(stream => stream.codec_type === 'audio');
   assert.equal(videoStreams.length, 1, 'Expected exactly one video stream');
@@ -61,8 +66,9 @@ function checkTuningVideo() {
   assert.equal(video.width, 1280);
   assert.equal(video.height, 720);
   const rate = value => { const [n, d] = value.split('/').map(Number); return n / d; };
-  assert.equal(rate(video.r_frame_rate), 24, 'Expected 24 fps');
-  assert.ok(Math.abs(rate(video.avg_frame_rate) - 24) < 0.01, 'Expected average 24 fps');
+  assert.equal(rate(video.r_frame_rate), FPS, 'Unexpected frame rate');
+  assert.equal(Number(video.nb_frames), DURATION * FPS, 'Expected complete frame sequence');
+  assert.ok(Math.abs(rate(video.avg_frame_rate) - FPS) < 0.01, 'Unexpected average frame rate');
   assert.equal(audioStreams[0].codec_name, 'aac');
 
   // Read top-level ISO BMFF boxes, not incidental "moov" text inside payloads.
@@ -85,6 +91,7 @@ function checkTuningVideo() {
   assert.ok(boxes.indexOf('moov') < boxes.indexOf('mdat'), 'MP4 must use faststart: moov before mdat');
 
   const vtt = new TextDecoder('utf-8', {fatal: true}).decode(buffers.get(subtitles)).replace(/\r\n?/g, '\n');
+  assert.equal(vtt, renderSubtitles(), 'VTT must match the renderer timeline');
   assert.ok(!vtt.includes('\0'), 'VTT must not contain NUL');
   assert.ok(!/接头|开关|插头|插座|插电|插接|插拔|接线|接电|手按|按下|伸手|手动启动/.test(vtt), 'Autonomous-start film must not describe connector, switch, plugging-in or manual-start actions');
   assert.ok(!/小胖子调车|一段原创黏土概念动画|先把路线想清楚|敲几行|画几笔|小车[，,]你准备好了吗|怎么一点动静都没有|先别急着重写|挨个检查|先看电|再看代码|插头还在这儿呢|改一点[，,]跑一圈|不是只盯屏幕|也要看看车怎么走|路锥挡在前面|把路线让开一点|绕过去|记下这次改了什么|慢慢转回来|回到熟悉的起点|平平安安回来啦|调车没有魔法|只有一轮又一轮|供电小插曲|原创借梗|不是比赛故障复现/.test(vtt), 'VTT must not retain the old title, dialogue or explanatory narrative');

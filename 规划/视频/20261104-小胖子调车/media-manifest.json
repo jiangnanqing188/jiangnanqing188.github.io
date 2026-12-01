@@ -1,15 +1,21 @@
 {
-  "date": "2026-11-04",
-  "revision": "wordless-laptop",
+  "date": "2026-12-01",
+  "revision": "continuity-cut",
   "concept_only": true,
-  "historical_version": {
-    "commit": "29071d2",
-    "note": "第一版台式机、大标题和叙事字幕仅可从Git历史恢复；当前清单与截图均为无对白笔记本修订版。"
-  },
+  "historical_versions": [
+    {
+      "commit": "9d5dea6",
+      "note": "75 秒无对白笔记本版；现存验收截图目录对应 2026-11-04 旧版。"
+    },
+    {
+      "commit": "29071d2",
+      "note": "台式机、章节标题及叙事字幕的第一版。"
+    }
+  ],
   "video": {
     "file": "source/media/tuning-workshop.mp4",
-    "duration_seconds": 75.0,
-    "frames": 1800,
+    "duration_seconds": 50,
+    "frames": 1200,
     "fps": 24,
     "width": 1280,
     "height": 720,
@@ -23,177 +29,99 @@
     "source_video_time_seconds": 7,
     "width": 1280,
     "height": 720,
-    "method": "从最终MP4解码一帧并编码为WebP，未重画图像"
+    "method": "取最终 MP4 的画面编码为 WebP"
   },
   "verification": {
-    "sol_high_unified_checks": "passed",
-    "pages": 63,
-    "local_references": 2455,
-    "ui_contract_groups": 9,
-    "vtt_cues": 7,
     "full_decode": "passed",
-    "renderer_motion_regression": "passed; 240Hz world motion, all 1800 render calls, four-view silhouette/contact registration, exact laptop asset pixels",
-    "renderer_sha256": "1f4cfdd0ef4dcadbbd968f1f73048fb1e4738eafb3c1fd60ab2b57c1d21cd4e4",
+    "renderer_motion_regression": "passed; 240 Hz world and camera checks, 1200 actual render calls, turns happen with the whole rover outside the frame",
     "sampled_frames_reviewed_seconds": [
-      0,
-      7,
-      14,
-      22,
-      25,
-      29,
-      31,
-      38,
-      40.95,
-      41.125,
-      41.83,
-      48,
-      50.125,
-      50.25,
-      51.125,
-      58.875,
-      59.125,
-      60.125,
-      64,
-      65.95,
-      66.125,
-      68,
-      74
+      0.0,
+      3.75,
+      7.0,
+      9.792,
+      10.5,
+      13.5,
+      15.958,
+      16.0,
+      21.5,
+      23.625,
+      23.667,
+      24.333,
+      25.25,
+      28.625,
+      28.667,
+      29.333,
+      30.25,
+      34.0,
+      36.125,
+      36.167,
+      36.833,
+      37.75,
+      42.0,
+      44.708,
+      44.75,
+      47.5,
+      49.958
     ],
-    "review_preview": {
-      "source": "/tmp/tuning-motion-review.mp4",
-      "original_time_range_seconds": [
-        36,
-        44
-      ],
-      "sampled_frames": 11
-    },
-    "human_reviewed_all_1800_frames": false,
-    "visual_limit": "按关键镜头和转向前后抽帧审核，不将程序注册检查当作真实3D转向或实车贴地证据。"
-  },
-  "audio_signal": {
-    "decoded_peak": 0.08921259641647339,
-    "decoded_rms": 0.01526976972617255,
-    "clipping_samples": 0,
-    "last_sample": 0,
-    "human_listening_review": false
+    "scene_boundaries_seconds": [
+      10.5,
+      16,
+      23.666667,
+      25.25,
+      28.666667,
+      30.25,
+      36.166667,
+      37.75,
+      44.75
+    ],
+    "vtt_cues": 7,
+    "site_pages": 67,
+    "site_local_references": 2684,
+    "visual_limit": "抽查切镜与关键帧，未逐帧观看全部成片。画外换向不是连续三维旋转。"
   },
   "browser": {
-    "local_url": "http://127.0.0.1:4176/",
     "desktop_viewport": [
-      1280,
-      720
+      1440,
+      1000
     ],
     "mobile_viewport": [
       390,
       844
     ],
-    "desktop": {
-      "initial": {
-        "paused": true,
-        "readyState": 0,
-        "time": 0
-      },
-      "played": {
-        "paused": false,
-        "readyState": 4,
-        "duration": 75,
-        "width": 1280,
-        "height": 720,
-        "time": 0.105801,
-        "error": null
-      },
-      "paused": {
-        "paused": true,
-        "time": 60.322365
-      },
-      "overflow": false
-    },
-    "mobile": {
-      "playing": {
-        "duration": 75,
-        "error": null,
-        "height": 720,
-        "paused": false,
-        "readyState": 4,
-        "time": 0.018763,
-        "width": 1280
-      },
-      "advanced": {
-        "paused": false,
-        "time": 0.060587
-      },
-      "paused": {
-        "overflow": false,
-        "paused": true,
-        "time": 0.081132
-      }
-    },
-    "laya": {
-      "used": true,
-      "target": "header-6",
-      "model": "ichenney/laya-browser-v32b",
-      "confidence": 1,
-      "http_roundtrip_ms": 93.06
-    },
     "physical_mobile": false,
-    "theme_checks": "desktop/mobile light and dark screenshots; temporary viewport reset and light mode restored",
-    "native_controls": "实际点击原生播放/暂停，未以脚本直接设置播放状态"
+    "native_play_pause_seek_close": "passed (desktop and mobile emulation)",
+    "seek_screenshot_seconds": 21.5,
+    "theme_checks": "浅色与深色截图已检查；物理设备未测"
+  },
+  "audio_signal": {
+    "human_listening_review": false,
+    "full_audio_decode": "passed"
   },
   "files": [
     {
       "path": "source/media/tuning-workshop.mp4",
-      "bytes": 12752503,
-      "sha256": "8f6e2bfe58371a313dca08d7b0379d8a07ec8b57f5d4072a852dae5382f78fc9"
+      "bytes": 14293801,
+      "sha256": "f0aed8cea70c4f16567fee44fd5fa3007af8e51562a8375cdc099803a4d65733"
     },
     {
       "path": "source/media/tuning-workshop.zh-CN.vtt",
       "bytes": 484,
-      "sha256": "8b2983fc81ff8168eb9ba8e94fa5e43edc9960e2b32c5a36e7a47e63e74f4c67"
+      "sha256": "b0384236f432f5c20acca7a42fe20f98b82892630e5d8c0e1c08f97726d640c2"
     },
     {
       "path": "source/img/workshop/tuning-film-poster.webp",
-      "bytes": 98842,
-      "sha256": "0a876f08b163899c7c384b40d803c86c877a2d02ba3077139295e43050696d09"
+      "bytes": 99010,
+      "sha256": "781b6e9a29aef34195b8380726ca8d6c813d3ad18f61a8d240963e5278560691"
     },
     {
       "path": "scripts/video/create-tuning-film.cjs",
-      "bytes": 27616,
-      "sha256": "1f4cfdd0ef4dcadbbd968f1f73048fb1e4738eafb3c1fd60ab2b57c1d21cd4e4"
+      "bytes": 28926,
+      "sha256": "65a431544c9c684f1f4cadc3d03c962d3013a4746327985b2ea3a1bf55f0f296"
     },
     {
       "path": "scripts/video/check-tuning-motion.cjs",
-      "bytes": 14560,
-      "sha256": "23f3d8382136b4ce4c4d344e264bd4a507bb093018ca79aac745c6d87f2fd1bb"
-    },
-    {
-      "path": "规划/视频/20261104-小胖子调车/验收截图/home-desktop-dark.png",
-      "bytes": 87521,
-      "sha256": "c01fa08e4957426ba3b5e647259330584ad9b4f72139be497242a2f72b0e2435"
-    },
-    {
-      "path": "规划/视频/20261104-小胖子调车/验收截图/home-desktop-loaded.png",
-      "bytes": 87371,
-      "sha256": "93f7df5fa3fd0a81b3e9f7355a2237b52cb390ba89b6fa0c95d31e2ef33967f9"
-    },
-    {
-      "path": "规划/视频/20261104-小胖子调车/验收截图/home-desktop-poster.png",
-      "bytes": 91445,
-      "sha256": "629d67b94118ae2eadef7162f8167da83f5a8e625244481b0419c3c2b1277ae4"
-    },
-    {
-      "path": "规划/视频/20261104-小胖子调车/验收截图/home-mobile-dark.png",
-      "bytes": 42756,
-      "sha256": "dd40b3ffc415c0e24145534721ae73bc4e86bd01bd98bb5d02e47ea2eb67e0d4"
-    },
-    {
-      "path": "规划/视频/20261104-小胖子调车/验收截图/home-mobile-loaded.png",
-      "bytes": 43915,
-      "sha256": "f36d720add8b51335a2c57a3998bc08dd9ea2e5bd928a86cba5a4594cc039e1c"
-    },
-    {
-      "path": "规划/视频/20261104-小胖子调车/验收截图/home-mobile-poster.png",
-      "bytes": 42936,
-      "sha256": "a0680b4728f7e231b0d878c7ab21e89ed925d2a347da4c121ea3957e28a2f14d"
+      "bytes": 15703,
+      "sha256": "0ad2e552759eeb06f29d5337c2112e385aaac7e4df781cb9b15138fafc34445d"
     }
   ]
 }

@@ -13,6 +13,7 @@ async function main() {
   const http = require('node:http');
   const {createHash} = require('node:crypto');
   const {chromium} = require('playwright');
+  const {DURATION} = require('./video/create-tuning-film.cjs');
   const repo = path.resolve(__dirname, '..');
   const root = path.join(repo, 'public');
   const qa = process.env.FIDELITY_QA_DIR || process.env.Fidelity_QA_DIR || fs.mkdtempSync('/tmp/design-fidelity-');
@@ -189,7 +190,7 @@ async function main() {
     }
     assert.fail(message);
   }
-  async function playback(page, js) {
+  async function playback(page, js, label) {
     await visit(page, '/');
     const details = page.locator('details[data-tuning-player]');
     const video = details.locator('video');
@@ -205,12 +206,23 @@ async function main() {
     assert.equal(await video.isVisible(), true);
     await eventually(async () => !await page.locator('.testground-art').isVisible(), 'Film must hide the static scene');
     assert.equal(await video.evaluate(v => v.paused), true, 'Opening player must not autoplay');
+    await noOverflow(page, `${label} film player`);
+    if (js) {
+      await video.evaluate(async v => { const poster = new Image(); poster.src = v.poster; await poster.decode(); });
+      await details.screenshot({path: path.join(qa, `${label}-film-poster.png`)});
+    }
     await nativePlayButton(page);
     await eventually(() => video.evaluate(v => !v.paused && v.currentTime > .2), 'Native play did not advance the actual video timeline', 15000);
     const duration = await video.evaluate(v => v.duration);
-    assert.ok(duration >= 74 && duration <= 76, `Real decoded video must be ~75 seconds, got ${duration}`);
+    assert.ok(Math.abs(duration - DURATION) < .1, `Real decoded video must be ${DURATION} seconds, got ${duration}`);
     await nativePlayButton(page);
     await eventually(() => video.evaluate(v => v.paused), 'Native pause/closing did not stop the video');
+    if (js) {
+      await video.evaluate(v => { v.currentTime = 21.5; });
+      await eventually(() => video.evaluate(v => !v.seeking && v.readyState >= 2 && Math.abs(v.currentTime - 21.5) < .1),
+        'Could not seek to the middle of the real movie');
+      await details.screenshot({path: path.join(qa, `${label}-film-loaded.png`)});
+    }
     const pausedAt = await video.evaluate(v => v.currentTime);
     await page.waitForTimeout(250);
     assert.ok(Math.abs(await video.evaluate(v => v.currentTime) - pausedAt) < .1, 'Pause must actually stop the timeline');
@@ -224,6 +236,13 @@ async function main() {
     await eventually(() => video.evaluate(v => v.paused), 'Native pause/closing did not stop the video');
     await eventually(() => page.locator('.testground-art').isVisible(), 'Closing player must restore static scene');
     assert.equal(await video.isVisible(), false);
+    if (js) {
+      await page.locator('[data-theme-toggle]').click();
+      await stableDarkTheme(page);
+      await details.locator('summary').click();
+      await noOverflow(page, `${label} dark film player`);
+      await details.screenshot({path: path.join(qa, `${label}-film-dark.png`)});
+    }
     return {javaScript: js, duration, controls: 'Clicked native Chromium play/pause; timeline advanced/stopped; returned to static scene'};
   }
 
@@ -310,8 +329,10 @@ async function main() {
         return {art, illustration, avatar, emails, navigationTargets: anchors};
       }));
     }
-    await group('Real 75-second native video: play / pause / close pauses audio / return to static scene', () => withPage({width: 1440, height: 1000}, true, page => playback(page, true)));
-    await group('No application JavaScript: native details and real video play / pause / static return remain usable', () => withPage({width: 1440, height: 1000}, false, page => playback(page, false)));
+    for (const [label, viewport] of [['desktop', {width: 1440, height: 1000}], ['mobile', {width: 390, height: 844}]]) {
+      await group(`${label}: real ${DURATION}-second native video plays, pauses, seeks and closes`, () => withPage(viewport, true, page => playback(page, true, label)));
+    }
+    await group('No application JavaScript: native details and real video play / pause / static return remain usable', () => withPage({width: 1440, height: 1000}, false, page => playback(page, false, 'desktop-no-js')));
     await group('Four project covers decode; three renewed images match detail Open Graph images', () => withPage({width: 1440, height: 1000}, true, async page => {
       await visit(page, '/projects/');
       assert.equal(await page.locator('.project-list-item').count(), 4);
