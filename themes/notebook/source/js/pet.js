@@ -249,6 +249,12 @@
   let pendingAction = null;
   const animated = () => !quiet && !reducedMotion.matches;
   const paintPose = (layer, frame) => {
+    if (frame >= 36) {
+      layer.style.backgroundImage = "url('/img/pet/field-notes/jump.webp')";
+      layer.style.backgroundSize = '300% 100%';
+      layer.style.backgroundPosition = `${(frame - 36) * 50}% 0%`;
+      return;
+    }
     const bridge = frame >= 20, index = bridge ? frame - 20 : frame;
     layer.style.backgroundImage = `url('/img/pet/field-notes/${bridge ? 'transitions' : 'actions'}.webp')`;
     layer.style.backgroundSize = bridge ? '400% 400%' : '400% 500%';
@@ -357,6 +363,13 @@
     atlas.src = `/img/pet/field-notes/${name}.webp`;
   }
 
+  // Missing or still loading jump art must not hide the other actions.
+  const jumpAtlas = new Image();
+  let jumpAtlasReady = false;
+  jumpAtlas.fetchPriority = 'low';
+  jumpAtlas.src = '/img/pet/field-notes/jump.webp';
+  jumpAtlas.decode().then(() => { jumpAtlasReady = true; }, () => {});
+
   const ACTIONS = {
     wave: {steps: [[21, 110, 'prepare'], [22, 120, 'prepare'], [0, 130], [1, 150], [2, 160], [1, 160], [2, 160], [1, 160], [0, 130, 'recover'], [22, 120, 'recover'], [21, 120, 'recover'], [20, 150, 'recover']]},
     read: {steps: [[20, 160, 'prepare'], [23, 220], [4, 180], [24, 260], [5, 800], [6, 400], [5, 700], [7, 420], [5, 220, 'recover'], [24, 240, 'recover'], [4, 200, 'recover'], [23, 200, 'recover'], [20, 250, 'recover']]},
@@ -375,7 +388,11 @@
     settle: {steps: [[28, 110, 'land'], [23, 130, 'recover'], [20, 220, 'recover']],
       keys: [{transform: 'translateY(2px) scale(1.025, .97)'}, {transform: 'translateY(-1px)'}]},
     jump: {steps: [[23, 90, 'prepare'], [28, 110, 'prepare', 'scale(1.025, .97)', 'ease-out'],
-      [28, 165, 'airborne', 'translateY(-15%)', 'ease-out'], [28, 165, 'airborne', 'none', 'ease-in'],
+      // Split each half of the arc at a pose change without stopping midair.
+      [36, 78, 'airborne', 'translateY(-10.8%)', 'cubic-bezier(.33,.44,.67,.77)'],
+      [37, 87, 'airborne', 'translateY(-15%)', 'cubic-bezier(.33,.67,.67,1)'],
+      [37, 70, 'airborne', 'translateY(-12.3%)', 'cubic-bezier(.33,0,.67,.33)'],
+      [38, 95, 'airborne', 'none', 'cubic-bezier(.33,.20,.67,.53)'],
       [28, 95, 'land', 'scale(1.03, .96)', 'ease-out'], [23, 120, 'recover', 'none', 'ease-out'],
       [20, 110, 'recover']]}
   };
@@ -434,7 +451,10 @@
     }
     if (name === 'stroll') { rest(); wander(); return; }
     const action = ACTIONS[name];
-    run(name, action.steps, {keys: action.keys, done: name === 'jump' ? finishPending : undefined});
+    const steps = name === 'jump' && !jumpAtlasReady
+      ? action.steps.map(([frame, ...step]) => [frame >= 36 ? 28 : frame, ...step])
+      : action.steps;
+    run(name, steps, {keys: action.keys, done: name === 'jump' ? finishPending : undefined});
   };
   const canIdle = () => !hidden && animated() && !document.hidden && !drag && !flight && menu.hidden && motion === 'idle';
   const wander = () => {

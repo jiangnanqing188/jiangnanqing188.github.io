@@ -74,7 +74,7 @@ async function main() {
     });
     if (js && clock) await page.clock.install({time: new Date('2026-11-04T12:00:00Z')});
     await page.goto(base + url, {waitUntil: 'load'});
-    if (js && !noAtlas) await page.waitForSelector('#blog-pet.has-motions');
+    if (js && (!noAtlas || noAtlas === 'jump')) await page.waitForSelector('#blog-pet.has-motions');
     if (js && clock) await page.clock.pauseAt(new Date('2026-11-04T12:00:01Z'));
     return {page, context, errors};
   }
@@ -87,14 +87,14 @@ async function main() {
   try {
     browser = await chromium.launch({headless: true, executablePath: process.env.CHROME_PATH || '/opt/google/chrome/chrome', args: ['--no-sandbox']});
     await test('atlas / alpha / payload', {}, async page => {
-      for (const [name, height, limit] of [['actions', 1600, 650000], ['transitions', 1280, 500000]]) {
+      for (const [name, width, height, limit] of [['actions', 1280, 1600, 650000], ['transitions', 1280, 1280, 500000], ['jump', 960, 320, 100000]]) {
         assert.ok(fs.statSync(path.join(root, `img/pet/field-notes/${name}.webp`)).size < limit);
         assert.deepEqual(await page.evaluate(async name => {
           const img = new Image(); img.src = `/img/pet/field-notes/${name}.webp`; await img.decode();
           const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;
           const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0);
           return [img.width, img.height, ctx.getImageData(0, 0, 1, 1).data[3]];
-        }, name), [1280, height, 0]);
+        }, name), [width, height, 0]);
       }
     });
     await test('greeting raises and lowers the hand to a true neutral', {saved: placed}, async page => {
@@ -120,7 +120,7 @@ async function main() {
       await page.clock.runFor(4400); assert.equal((await state(page)).motion, 'idle');
     });
     for (const [label, width, height, phone] of [['desktop', 1440, 1000, false], ['mobile', 390, 844, true]]) {
-      await test(`${label}: jump only lifts the crouch pose and lands before standing`, {width, height, phone}, async page => {
+      await test(`${label}: jump transitions from pushing off to tucking to reaching for the floor`, {width, height, phone}, async page => {
         const lift = () => page.locator('.pet-visual').evaluate(el => {
           const transform = getComputedStyle(el).transform;
           return transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).f;
@@ -128,10 +128,18 @@ async function main() {
         await action(page, 'jump'); assert.equal((await state(page)).phase, 'prepare');
         await page.clock.runFor(160); assert.equal((await state(page)).pose, 28);
         assert.ok(Math.abs(await lift()) < 1);
-        await page.clock.runFor(210); assert.equal((await state(page)).phase, 'airborne');
-        assert.equal((await state(page)).pose, 28); assert.ok(await lift() < -12, 'Both feet visibly leave the floor');
-        await page.clock.runFor(100); assert.ok(await lift() < 0, 'Descent is still airborne');
-        await page.clock.runFor(105); assert.equal((await state(page)).phase, 'land');
+        await page.clock.runFor(80); assert.equal((await state(page)).phase, 'airborne');
+        assert.equal((await state(page)).pose, 36);
+        assert.equal(await page.locator('.pet-sprite').evaluate(el => el.style.backgroundPosition), '0% 0%');
+        const rising = await lift(); assert.ok(rising < 0);
+        await page.clock.runFor(165); assert.equal((await state(page)).pose, 37);
+        assert.equal(await page.locator('.pet-sprite').evaluate(el => el.style.backgroundPosition), '50% 0%');
+        const nearPeak = await lift();
+        assert.ok(nearPeak < -12 && nearPeak < rising, 'The tuck is shown near the peak');
+        await page.clock.runFor(125); assert.equal((await state(page)).pose, 38);
+        const falling = await lift(); assert.ok(falling < 0 && falling > nearPeak, 'Feet extend before touching down');
+        assert.equal(await page.locator('.pet-sprite').evaluate(el => el.style.backgroundPosition), '100% 0%');
+        await page.clock.runFor(65); assert.equal((await state(page)).phase, 'land');
         assert.ok(Math.abs(await lift()) < 1, 'Touches the floor before showing the landing pose');
         await page.clock.runFor(100); assert.equal((await state(page)).phase, 'recover');
         assert.ok(Math.abs(await lift()) < 1, 'Does not leave the floor again while straightening');
@@ -142,8 +150,15 @@ async function main() {
       const p = await point(page);
       await page.mouse.dblclick(p.x, p.y);
       const poses = await trace(page, async () => {}, 1300);
-      assert.deepEqual(poses, [21,23,28,23,20]);
+      assert.deepEqual(poses, [21,23,28,36,37,38,28,23,20]);
       assert.equal((await state(page)).motion, 'idle');
+    });
+    await test('jump strip failure keeps the original crouch and the rest of the atlas', {noAtlas: 'jump'}, async page => {
+      const poses = await trace(page, () => action(page, 'jump'), 1100);
+      assert.deepEqual(poses, [20,23,28,23,20]);
+      assert.equal(await page.locator('#blog-pet').evaluate(el => el.classList.contains('has-motions')), true);
+      await action(page, 'read'); await page.clock.runFor(850);
+      assert.equal((await state(page)).pose, 5);
     });
     await test('sleep sequence / no automatic walking while asleep', {}, async page => {
       await action(page, 'nap'); assert.equal((await state(page)).pose, 25);
