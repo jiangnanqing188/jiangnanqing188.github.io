@@ -245,10 +245,23 @@
   const visual = pet.querySelector('.pet-visual');
   const sprite = pet.querySelector('.pet-sprite');
   const REST_POSE = 20;
-  let motion = 'idle', pose = REST_POSE, motionToken = 0, motionTimer, bodyAnimation;
+  let motion = 'idle', pose = REST_POSE, motionToken = 0, motionTimer, motionRaf, bodyAnimation;
   let pendingAction = null;
   const animated = () => !quiet && !reducedMotion.matches;
   const paintPose = (layer, frame) => {
+    if (frame >= 42) {
+      layer.style.backgroundImage = "url('/img/pet/field-notes/nap.webp')";
+      layer.style.backgroundSize = '200% 100%';
+      layer.style.backgroundPosition = `${(frame - 42) * 100}% 0`;
+      return;
+    }
+    if (frame >= 36) {
+      layer.style.backgroundImage = "url('/img/pet/field-notes/jump-contacts.webp')";
+      const index = frame - 36;
+      layer.style.backgroundSize = '300% 200%';
+      layer.style.backgroundPosition = `${index % 3 * 50}% ${Math.floor(index / 3) * 100}%`;
+      return;
+    }
     const bridge = frame >= 20, index = bridge ? frame - 20 : frame;
     layer.style.backgroundImage = `url('/img/pet/field-notes/${bridge ? 'transitions' : 'actions'}.webp')`;
     layer.style.backgroundSize = bridge ? '400% 400%' : '400% 500%';
@@ -274,6 +287,7 @@
     const transform = getComputedStyle(visual).transform;
     ++motionToken;
     clearTimeout(motionTimer);
+    cancelAnimationFrame(motionRaf);
     bodyAnimation?.cancel();
     bodyAnimation = null;
     visual.style.removeProperty('transform');
@@ -286,37 +300,71 @@
     pet.dataset.phase = 'rest';
     setPose(REST_POSE);
   };
-  // Each step is [pose, milliseconds, phase]. Give every displayed pose its full
-  // hold time; a busy main thread must not trigger a burst of overdue frames.
+  // Each step is [pose, milliseconds, phase, optional transform, easing].
   const run = (name, steps, {end = 'idle', keys, done} = {}) => {
     const from = cancelMotion();
     const token = motionToken;
     setMotion(name);
-    const duration = steps.reduce((sum, step) => sum + step[1], 0);
+    const staged = steps.some(step => step.length > 3);
+    const finish = () => {
+      bodyAnimation?.cancel();
+      bodyAnimation = null;
+      setMotion(end);
+      pet.dataset.phase = 'rest';
+      if (end === 'sleeping') setPose(18);
+      else if (end === 'idle') setPose(REST_POSE);
+      done?.();
+    };
+    const show = ([frame, , phase = 'perform']) => {
+      pet.dataset.phase = phase;
+      setPose(frame);
+    };
+    if (staged) {
+      // Jump poses and body movement share one clock and one animation. Using
+      // absolute phase boundaries avoids adding a display frame at every seam.
+      const duration = steps.reduce((sum, step) => sum + step[1], 0);
+      const keyframes = [{transform: from, offset: 0}];
+      let endTime = 0;
+      const cuts = steps.map(([, ms, , transform = 'none', easing = 'linear']) => {
+        keyframes.at(-1).easing = easing;
+        endTime += ms;
+        keyframes.push({transform, offset: endTime / duration});
+        return endTime;
+      });
+      bodyAnimation = visual.animate(keyframes, {duration, fill: 'both'});
+      bodyAnimation.pause();
+      bodyAnimation.currentTime = 0;
+      const began = performance.now();
+      let index = 0;
+      show(steps[0]);
+      const tick = now => {
+        if (token !== motionToken) return;
+        const elapsed = Math.max(0, now - began);
+        if (elapsed >= duration) { finish(); return; }
+        bodyAnimation.currentTime = elapsed;
+        const next = cuts.findIndex(endTime => elapsed < endTime);
+        if (next !== index) { index = next; show(steps[index]); }
+        motionRaf = requestAnimationFrame(tick);
+      };
+      motionRaf = requestAnimationFrame(tick);
+      return;
+    }
     if (!keys && animated() && from !== 'none') {
       bodyAnimation = visual.animate([{transform: from}, {transform: 'none'}], {duration: 140, easing: 'ease-out', fill: 'both'});
     }
     if (keys && animated()) {
       bodyAnimation = visual.animate([{transform: from}, ...keys, {transform: 'none'}], {
-        duration, easing: 'ease-in-out', fill: 'both'
+        duration: steps.reduce((sum, step) => sum + step[1], 0), easing: 'ease-in-out', fill: 'both'
       });
     }
+    // Other gestures keep the full pose hold even after a delayed timer.
     let index = 0;
     const step = () => {
       if (token !== motionToken) return;
-      if (index === steps.length) {
-        bodyAnimation?.cancel();
-        bodyAnimation = null;
-        setMotion(end);
-        pet.dataset.phase = 'rest';
-        setPose(end === 'sleeping' ? 18 : REST_POSE);
-        done?.();
-        return;
-      }
-      const [frame, ms, phase = 'perform'] = steps[index++];
-      pet.dataset.phase = phase;
-      setPose(frame);
-      motionTimer = setTimeout(step, ms);
+      if (index === steps.length) { finish(); return; }
+      const current = steps[index++];
+      show(current);
+      motionTimer = setTimeout(step, current[1]);
     };
     step();
   };
@@ -337,10 +385,23 @@
     atlas.src = `/img/pet/field-notes/${name}.webp`;
   }
 
+  // Missing or still loading jump art must not hide the other actions.
+  const jumpAtlas = new Image();
+  let jumpAtlasReady = false;
+  jumpAtlas.fetchPriority = 'low';
+  jumpAtlas.src = '/img/pet/field-notes/jump-contacts.webp';
+  jumpAtlas.decode().then(() => { jumpAtlasReady = true; }, () => {});
+
+  const napAtlas = new Image();
+  let napAtlasReady = false;
+  napAtlas.fetchPriority = 'low';
+  napAtlas.src = '/img/pet/field-notes/nap.webp';
+  napAtlas.decode().then(() => { napAtlasReady = true; }, () => {});
+
   const ACTIONS = {
-    wave: {steps: [[20, 180, 'prepare'], [21, 170, 'prepare'], [22, 180], [0, 180], [1, 220], [2, 260], [1, 240], [3, 360], [1, 240], [0, 160, 'recover'], [22, 180, 'recover'], [21, 180, 'recover'], [20, 230, 'recover']]},
+    wave: {steps: [[21, 110, 'prepare'], [22, 120, 'prepare'], [0, 130], [1, 150], [2, 160], [1, 160], [2, 160], [1, 160], [0, 130, 'recover'], [22, 120, 'recover'], [21, 120, 'recover'], [20, 150, 'recover']]},
     read: {steps: [[20, 160, 'prepare'], [23, 220], [4, 180], [24, 260], [5, 800], [6, 400], [5, 700], [7, 420], [5, 220, 'recover'], [24, 240, 'recover'], [4, 200, 'recover'], [23, 200, 'recover'], [20, 250, 'recover']]},
-    stretch: {steps: [[20, 160, 'prepare'], [25, 180], [8, 380], [9, 400], [26, 260], [10, 650], [26, 220, 'recover'], [27, 220, 'recover'], [11, 180, 'recover'], [21, 180, 'recover'], [20, 230, 'recover']],
+    stretch: {steps: [[20, 160, 'prepare'], [25, 180], [8, 380], [9, 400], [27, 190], [26, 220], [10, 650], [26, 240, 'recover'], [27, 290, 'recover'], [21, 180, 'recover'], [20, 230, 'recover']],
       keys: [{transform: 'translateY(-2px) scale(.99, 1.02)'}, {transform: 'translateY(-3px) scale(.99, 1.025)'}]},
     yawn: {steps: [[20, 160, 'prepare'], [25, 200], [8, 650], [9, 450], [8, 260], [25, 200, 'recover'], [21, 180, 'recover'], [20, 220, 'recover']]},
     nod: {steps: [[20, 1100]], keys: [{transform: 'translateY(3px) rotate(1deg)'}, {transform: 'translateY(1px)'}]},
@@ -354,24 +415,27 @@
       keys: [{transform: 'translateY(-4px)'}, {transform: 'translateY(-1px)'}]},
     settle: {steps: [[28, 110, 'land'], [23, 130, 'recover'], [20, 220, 'recover']],
       keys: [{transform: 'translateY(2px) scale(1.025, .97)'}, {transform: 'translateY(-1px)'}]},
-    jump: {steps: [[28, 160, 'prepare'], [3, 360, 'airborne'], [28, 180, 'land'], [23, 100, 'recover'], [20, 160, 'recover']],
-      keys: [{transform: 'translateY(3px) scale(1.025, .97)', offset: .15},
-        {transform: 'translateY(-24px) rotate(-3deg)', offset: .38},
-        {transform: 'translateY(0)', offset: .58},
-        {transform: 'translateY(1px)', offset: .68}, {transform: 'translateY(-1px)', offset: .82}]}
+    jump: {steps: [[20, 45, 'prepare', 'scale(1.008, .986)', 'ease-out'],
+      [28, 87, 'prepare', 'scale(1.024, .965)', 'ease-out'], [39, 48, 'push', 'none', 'ease-in'],
+      [36, 78, 'airborne', 'translateY(-10.8%)', 'cubic-bezier(.33,.44,.67,.77)'],
+      [37, 87, 'airborne', 'translateY(-15%)', 'cubic-bezier(.33,.67,.67,1)'],
+      [37, 70, 'airborne', 'translateY(-12.3%)', 'cubic-bezier(.33,0,.67,.33)'],
+      [38, 95, 'airborne', 'none', 'cubic-bezier(.33,.20,.67,.53)'],
+      [40, 44, 'land', 'scale(1.02, .974)', 'ease-out'], [28, 53, 'land', 'scale(1.012, .982)', 'ease-in-out'],
+      [41, 95, 'recover', 'none', 'ease-out'], [20, 92, 'recover']]}
   };
   // Mid-action replies first put the book/hand away instead of teleporting from
   // an open-book or raised-arm pose. A second request replaces, not extends, it.
+  const walkPlant = () => jumpAtlasReady ? 41 : 28; // Both feet align with the neutral pose.
+  const walkRecovery = () => [[walkPlant(), 105, 'plant'], [20, 115, 'recover']];
   const recoverySteps = () => {
     if (['walk-start', 'walking', 'walk-stop'].includes(motion)) {
-      if (![12, 13, 14, 15, 32, 33, 34, 35].includes(pose)) return [[23, 160, 'recover'], [20, 160, 'recover']];
-      const plant = [12, 32, 13, 33].includes(pose) ? 12 : 14;
-      return [[plant, 140, 'plant'], [23, 160, 'recover'], [20, 160, 'recover']];
+      return pose === REST_POSE ? [] : walkRecovery();
     }
     if ([4, 5, 6, 7, 24].includes(pose)) return [[24, 140, 'recover'], [23, 140, 'recover'], [20, 140, 'recover']];
     if ([8, 9, 10, 11, 25, 26, 27].includes(pose)) return [[27, 160, 'recover'], [21, 140, 'recover'], [20, 140, 'recover']];
-    if (motion === 'jump') return [[28, 90, 'land'], [23, 80, 'recover'], [20, 70, 'recover']];
-    if ([0, 1, 2, 3, 22].includes(pose)) return [[22, 140, 'recover'], [21, 140, 'recover'], [20, 160, 'recover']];
+    if ([0, 1, 2, 3, 22].includes(pose)) return [[22, 110, 'recover'], [21, 100, 'recover']];
+    if (pose === 21) return [[21, 100, 'recover']];
     return [];
   };
   const finishPending = () => {
@@ -379,11 +443,23 @@
     pendingAction = null;
     if (next) play(next);
   };
-  let flight = null, wanderTimer, walkRaf;
+  let flight = null, wanderTimer, walkRaf, walkPosition;
   const stopWalk = (reset = true) => {
     cancelAnimationFrame(walkRaf);
     walkRaf = null;
+    if (walkPosition) {
+      pet.style.removeProperty('translate');
+      position(walkPosition.x, walkPosition.y);
+      walkPosition = null;
+    }
     if (reset && ['walk-start', 'walking', 'walk-stop'].includes(motion)) rest();
+  };
+  const stopWalkForMenu = () => {
+    if (!['walk-start', 'walking', 'walk-stop'].includes(motion)) return;
+    stopWalk(false);
+    const recovery = recoverySteps();
+    if (recovery.length) run('recovering', recovery, {done: finishPending});
+    else rest();
   };
   const stopFlight = () => {
     if (flight) cancelAnimationFrame(flight.raf);
@@ -397,10 +473,11 @@
       wake();
       return;
     }
-    if (motion === 'recovering') { pendingAction = name; return; }
-    const recovery = animated() && name !== 'jump' && name !== 'settle' ? recoverySteps() : [];
+    if (motion === 'recovering' || motion === 'jump') { pendingAction = name; return; }
+    const recovery = animated() && name !== 'settle' ? recoverySteps() : [];
     stopWalk(false); // Preserve the visible gait pose for its planted recovery.
     stopFlight();
+    if (name === 'nap' && !recovery.length) { nap(); return; }
     if (!animated()) { rest(); return; }
     if (recovery.length) {
       pendingAction = name;
@@ -409,7 +486,10 @@
     }
     if (name === 'stroll') { rest(); wander(); return; }
     const action = ACTIONS[name];
-    run(name, action.steps, {keys: action.keys});
+    const steps = name === 'jump' && !jumpAtlasReady
+      ? action.steps.map(([frame, ...step]) => [frame === 41 ? 20 : frame >= 36 ? 28 : frame, ...step])
+      : action.steps;
+    run(name, steps, {keys: action.keys, done: name === 'jump' ? finishPending : undefined});
   };
   const canIdle = () => !hidden && animated() && !document.hidden && !drag && !flight && menu.hidden && motion === 'idle';
   const wander = () => {
@@ -425,31 +505,34 @@
     targetX = Math.max(lane.min, Math.min(targetX, lane.max));
     if (Math.abs(targetX - box.x) < 12) { play('look-around'); return; }
     pet.classList.toggle('face-right', targetX > box.x);
-    run('walk-start', [[20, 160, 'prepare'], [23, 240, 'prepare']], {done: () => {
+    run('walk-start', [[walkPlant(), 110, 'prepare']], {end: 'walking', done: () => {
       const began = performance.now();
-      // Speed and stride scale together, so the small mobile pet does not
-      // cycle her feet faster than the desktop pet.
-      const duration = Math.abs(targetX - box.x) / (box.width * .00021);
-      const stride = box.width * .42;
-      const gait = [12, 32, 13, 33, 14, 34, 15, 35];
-      cancelMotion();
+      const dx = targetX - box.x;
+      // Use one set of drawings. The planted leg passes under the body as the
+      // other leg swings forward; end on the next contact, not a random phase.
+      const gait = [14, 15, 12, 13];
+      const count = gait.length * Math.max(1, Math.round(Math.abs(dx) / (box.width * .19))) + 1;
+      const beat = 120;
       const token = motionToken;
-      setMotion('walking');
-      setPose(gait[0]); // No one-frame neutral flash before the first RAF.
+      setPose(gait[0]);
       pet.dataset.phase = 'perform';
       const step = now => {
         if (token !== motionToken) return;
-        const t = Math.min(1, (now - began) / duration);
-        const eased = t * t * (3 - 2 * t);
-        const distance = Math.abs(targetX - box.x) * eased;
-        const phase = distance / stride;
-        setPose(gait[Math.floor(phase * 8) % 8]);
-        visual.style.transform = `translateY(${-(Math.sin(phase * Math.PI * 2) ** 2) * box.width * .007}px)`;
-        position(box.x + (targetX - box.x) * eased, box.y);
-        if (t < 1) { walkRaf = requestAnimationFrame(step); return; }
-        walkRaf = null;
-        const plant = [12, 32, 13, 33].includes(pose) ? 12 : 14;
-        run('walk-stop', [[plant, 160, 'plant'], [23, 200, 'recover'], [20, 240, 'recover']], {done: save});
+        const progress = Math.min(count, (now - began) / beat);
+        const remaining = count - progress;
+        const travelled = progress < 1 ? progress ** 2 / 2
+          : remaining < 1 ? count - 1 - remaining ** 2 / 2 : progress - .5;
+        const offset = dx * travelled / (count - 1);
+        walkPosition = {x: box.x + offset, y: box.y};
+        if (progress < count) {
+          pet.style.translate = `${offset}px`;
+          if (!bubble.hidden) placeBubble();
+          setPose(gait[Math.floor(progress) % gait.length]);
+          walkRaf = requestAnimationFrame(step);
+          return;
+        }
+        stopWalk(false);
+        run('walk-stop', walkRecovery(), {done: save});
       };
       walkRaf = requestAnimationFrame(step);
     }});
@@ -469,22 +552,29 @@
       setPose(18);
       return;
     }
-    run('napping', [[25, 170, 'drowsy'], [8, 300, 'drowsy'], [16, 450, 'drowsy'], [23, 180, 'crouch'], [28, 220, 'crouch'], [29, 240, 'crouch'], [30, 260, 'sit'], [17, 400, 'sit'], [18, 450, 'doze']], {end: 'sleeping'});
+    run('napping', [[25, 170, 'drowsy'], [8, 300, 'drowsy'], [16, 440, 'drowsy'], [napAtlasReady ? 42 : 23, 155, 'crouch'], [28, 155, 'crouch'], [29, 130, 'crouch'], ...(napAtlasReady ? [[43, 95, 'crouch']] : []), [30, 130, 'sit'], [17, 355, 'sit'], [18, 450, 'doze']], {end: 'sleeping'});
   };
   const wake = () => {
     clearTimeout(idleTimer);
     if (!hidden && !quiet && !document.hidden) idleTimer = setTimeout(() => {
-      if (canIdle()) nap();
+      if (canIdle()) play('nap');
       else if (!['sleeping', 'napping'].includes(motion)) wake();
     }, 45000);
     avatar.setAttribute('aria-label', avatarLabel);
     if (!['sleeping', 'napping', 'waking'].includes(motion)) return;
     if (hidden || !animated() || document.hidden) { rest(); return; }
     if (motion === 'waking') return; // Repeated pointer/keyboard activity must not restart waking.
-    const steps = [17, 18, 30].includes(pose)
-      ? [[17, 250, 'sit'], [30, 240, 'stand'], [29, 240, 'stand'], [28, 220, 'stand'], [23, 200, 'stand'], [20, 250, 'recover']]
-      : pose === 29 ? [[29, 180, 'stand'], [28, 180, 'stand'], [23, 180], [20, 220, 'recover']]
-      : pose === 28 ? [[28, 180, 'stand'], [23, 180], [20, 220, 'recover']]
+    const settle = [[23, 125, 'stand'], [20, 120, 'recover']];
+    const shallow = [[28, 145, 'stand'], ...settle];
+    const mid = [[29, 130, 'stand'], ...shallow];
+    const deep = napAtlasReady ? [[43, 90, 'stand'], ...mid] : mid;
+    const rise = [[30, 125, 'stand'], ...deep];
+    const steps = [17, 18].includes(pose) ? [[17, 155, 'sit'], ...rise]
+      : pose === 30 ? rise
+      : pose === 43 ? deep
+      : pose === 29 ? mid
+      : pose === 28 ? shallow
+      : pose === 42 || pose === 23 ? settle
       : [[pose, 140, 'stand'], [25, 160], [21, 160], [20, 200, 'recover']];
     run('waking', steps, {done: finishPending});
   };
@@ -643,7 +733,7 @@
   // Right-click opens the menu too, the way desktop pets usually behave.
   avatar.addEventListener('contextmenu', event => {
     event.preventDefault();
-    stopWalk();
+    stopWalkForMenu();
     stopFlight();
     wake();
     const opening = menu.hidden;
@@ -656,7 +746,7 @@
     }
   });
   menuToggle.addEventListener('click', () => {
-    stopWalk();
+    stopWalkForMenu();
     stopFlight();
     wake();
     const opening = menu.hidden;
@@ -676,7 +766,7 @@
     if (action === 'jump') jump();
     if (action === 'read') speak('这页我也想再看一遍。', 'read');
     if (action === 'stretch') speak('伸个懒腰，继续慢慢来。', 'stretch');
-    if (action === 'nap') nap();
+    if (action === 'nap' && !['sleeping', 'napping'].includes(motion)) play('nap');
     if (action === 'stroll') {
       leaveFlow();
       userMoved = true;
@@ -785,8 +875,6 @@
     if (yieldTarget(event.clientX, event.clientY)) return;
     wake();
     closeMenu();
-    stopWalk();
-    stopFlight();
     drag = {id: event.pointerId, x: event.clientX, y: event.clientY, previousX: event.clientX, previousY: event.clientY, previousT: event.timeStamp, velocityX: 0, velocityY: 0, moved: false};
     avatar.setPointerCapture(event.pointerId);
   });
@@ -798,6 +886,8 @@
     // vertical swipe is someone reading the page, not picking her up.
     if (!drag.moved && event.pointerType === 'touch' && Math.abs(dy) > Math.abs(dx)) return;
     if (!drag.moved) {
+      stopWalk(false);
+      stopFlight();
       leaveFlow();
       cancelMotion();
       pendingAction = null;
