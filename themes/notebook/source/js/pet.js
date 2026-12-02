@@ -250,9 +250,10 @@
   const animated = () => !quiet && !reducedMotion.matches;
   const paintPose = (layer, frame) => {
     if (frame >= 36) {
-      layer.style.backgroundImage = "url('/img/pet/field-notes/jump.webp')";
-      layer.style.backgroundSize = '300% 100%';
-      layer.style.backgroundPosition = `${(frame - 36) * 50}% 0%`;
+      layer.style.backgroundImage = "url('/img/pet/field-notes/jump-contacts.webp')";
+      const index = frame - 36;
+      layer.style.backgroundSize = '300% 200%';
+      layer.style.backgroundPosition = `${index % 3 * 50}% ${Math.floor(index / 3) * 100}%`;
       return;
     }
     const bridge = frame >= 20, index = bridge ? frame - 20 : frame;
@@ -294,13 +295,55 @@
     setPose(REST_POSE);
   };
   // Each step is [pose, milliseconds, phase, optional transform, easing].
-  // Give each pose its full hold, and start staged body movement with that pose.
   const run = (name, steps, {end = 'idle', keys, done} = {}) => {
     const from = cancelMotion();
     const token = motionToken;
     setMotion(name);
     const staged = steps.some(step => step.length > 3);
-    if (!keys && !staged && animated() && from !== 'none') {
+    const finish = () => {
+      bodyAnimation?.cancel();
+      bodyAnimation = null;
+      setMotion(end);
+      pet.dataset.phase = 'rest';
+      if (end === 'sleeping') setPose(18);
+      else if (end === 'idle') setPose(REST_POSE);
+      done?.();
+    };
+    const show = ([frame, , phase = 'perform']) => {
+      pet.dataset.phase = phase;
+      setPose(frame);
+    };
+    if (staged) {
+      // Jump poses and body movement share one clock and one animation. Using
+      // absolute phase boundaries avoids adding a display frame at every seam.
+      const duration = steps.reduce((sum, step) => sum + step[1], 0);
+      const keyframes = [{transform: from, offset: 0}];
+      let endTime = 0;
+      const cuts = steps.map(([, ms, , transform = 'none', easing = 'linear']) => {
+        keyframes.at(-1).easing = easing;
+        endTime += ms;
+        keyframes.push({transform, offset: endTime / duration});
+        return endTime;
+      });
+      bodyAnimation = visual.animate(keyframes, {duration, fill: 'both'});
+      bodyAnimation.pause();
+      bodyAnimation.currentTime = 0;
+      const began = performance.now();
+      let index = 0;
+      show(steps[0]);
+      const tick = now => {
+        if (token !== motionToken) return;
+        const elapsed = Math.max(0, now - began);
+        if (elapsed >= duration) { finish(); return; }
+        bodyAnimation.currentTime = elapsed;
+        const next = cuts.findIndex(endTime => elapsed < endTime);
+        if (next !== index) { index = next; show(steps[index]); }
+        motionRaf = requestAnimationFrame(tick);
+      };
+      motionRaf = requestAnimationFrame(tick);
+      return;
+    }
+    if (!keys && animated() && from !== 'none') {
       bodyAnimation = visual.animate([{transform: from}, {transform: 'none'}], {duration: 140, easing: 'ease-out', fill: 'both'});
     }
     if (keys && animated()) {
@@ -308,41 +351,14 @@
         duration: steps.reduce((sum, step) => sum + step[1], 0), easing: 'ease-in-out', fill: 'both'
       });
     }
+    // Other gestures keep the full pose hold even after a delayed timer.
     let index = 0;
-    let previousTransform = from;
     const step = () => {
       if (token !== motionToken) return;
-      if (index === steps.length) {
-        bodyAnimation?.cancel();
-        bodyAnimation = null;
-        setMotion(end);
-        pet.dataset.phase = 'rest';
-        if (end === 'sleeping') setPose(18);
-        else if (end === 'idle') setPose(REST_POSE);
-        done?.();
-        return;
-      }
-      const [frame, ms, phase = 'perform', transform, easing] = steps[index++];
-      pet.dataset.phase = phase;
-      setPose(frame);
-      if (!staged) { motionTimer = setTimeout(step, ms); return; }
-      const target = transform ?? 'none';
-      bodyAnimation?.cancel();
-      bodyAnimation = visual.animate([{transform: previousTransform}, {transform: target}], {
-        duration: ms, easing, fill: 'both'
-      });
-      // Advance both the visible pose and its transform on the same RAF clock.
-      bodyAnimation.pause();
-      bodyAnimation.currentTime = 0;
-      previousTransform = target;
-      const began = performance.now();
-      const tick = now => {
-        if (token !== motionToken) return;
-        bodyAnimation.currentTime = Math.min(ms, Math.max(0, now - began));
-        if (now - began >= ms) step();
-        else motionRaf = requestAnimationFrame(tick);
-      };
-      motionRaf = requestAnimationFrame(tick);
+      if (index === steps.length) { finish(); return; }
+      const current = steps[index++];
+      show(current);
+      motionTimer = setTimeout(step, current[1]);
     };
     step();
   };
@@ -367,7 +383,7 @@
   const jumpAtlas = new Image();
   let jumpAtlasReady = false;
   jumpAtlas.fetchPriority = 'low';
-  jumpAtlas.src = '/img/pet/field-notes/jump.webp';
+  jumpAtlas.src = '/img/pet/field-notes/jump-contacts.webp';
   jumpAtlas.decode().then(() => { jumpAtlasReady = true; }, () => {});
 
   const ACTIONS = {
@@ -387,14 +403,14 @@
       keys: [{transform: 'translateY(-4px)'}, {transform: 'translateY(-1px)'}]},
     settle: {steps: [[28, 110, 'land'], [23, 130, 'recover'], [20, 220, 'recover']],
       keys: [{transform: 'translateY(2px) scale(1.025, .97)'}, {transform: 'translateY(-1px)'}]},
-    jump: {steps: [[23, 90, 'prepare'], [28, 110, 'prepare', 'scale(1.025, .97)', 'ease-out'],
-      // Split each half of the arc at a pose change without stopping midair.
+    jump: {steps: [[20, 45, 'prepare', 'scale(1.008, .986)', 'ease-out'],
+      [28, 87, 'prepare', 'scale(1.024, .965)', 'ease-out'], [39, 48, 'push', 'none', 'ease-in'],
       [36, 78, 'airborne', 'translateY(-10.8%)', 'cubic-bezier(.33,.44,.67,.77)'],
       [37, 87, 'airborne', 'translateY(-15%)', 'cubic-bezier(.33,.67,.67,1)'],
       [37, 70, 'airborne', 'translateY(-12.3%)', 'cubic-bezier(.33,0,.67,.33)'],
       [38, 95, 'airborne', 'none', 'cubic-bezier(.33,.20,.67,.53)'],
-      [28, 95, 'land', 'scale(1.03, .96)', 'ease-out'], [23, 120, 'recover', 'none', 'ease-out'],
-      [20, 110, 'recover']]}
+      [40, 44, 'land', 'scale(1.02, .974)', 'ease-out'], [28, 53, 'land', 'scale(1.012, .982)', 'ease-in-out'],
+      [41, 95, 'recover', 'none', 'ease-out'], [20, 92, 'recover']]}
   };
   // Mid-action replies first put the book/hand away instead of teleporting from
   // an open-book or raised-arm pose. A second request replaces, not extends, it.
@@ -452,7 +468,7 @@
     if (name === 'stroll') { rest(); wander(); return; }
     const action = ACTIONS[name];
     const steps = name === 'jump' && !jumpAtlasReady
-      ? action.steps.map(([frame, ...step]) => [frame >= 36 ? 28 : frame, ...step])
+      ? action.steps.map(([frame, ...step]) => [frame === 41 ? 20 : frame >= 36 ? 28 : frame, ...step])
       : action.steps;
     run(name, steps, {keys: action.keys, done: name === 'jump' ? finishPending : undefined});
   };

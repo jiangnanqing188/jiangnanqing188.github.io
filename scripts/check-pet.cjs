@@ -74,7 +74,7 @@ async function main() {
     });
     if (js && clock) await page.clock.install({time: new Date('2026-11-04T12:00:00Z')});
     await page.goto(base + url, {waitUntil: 'load'});
-    if (js && (!noAtlas || noAtlas === 'jump')) await page.waitForSelector('#blog-pet.has-motions');
+    if (js && (!noAtlas || noAtlas === 'jump-contacts')) await page.waitForSelector('#blog-pet.has-motions');
     if (js && clock) await page.clock.pauseAt(new Date('2026-11-04T12:00:01Z'));
     return {page, context, errors};
   }
@@ -87,7 +87,7 @@ async function main() {
   try {
     browser = await chromium.launch({headless: true, executablePath: process.env.CHROME_PATH || '/opt/google/chrome/chrome', args: ['--no-sandbox']});
     await test('atlas / alpha / payload', {}, async page => {
-      for (const [name, width, height, limit] of [['actions', 1280, 1600, 650000], ['transitions', 1280, 1280, 500000], ['jump', 960, 320, 100000]]) {
+      for (const [name, width, height, limit] of [['actions', 1280, 1600, 650000], ['transitions', 1280, 1280, 500000], ['jump-contacts', 960, 640, 190000]]) {
         assert.ok(fs.statSync(path.join(root, `img/pet/field-notes/${name}.webp`)).size < limit);
         assert.deepEqual(await page.evaluate(async name => {
           const img = new Image(); img.src = `/img/pet/field-notes/${name}.webp`; await img.decode();
@@ -120,42 +120,75 @@ async function main() {
       await page.clock.runFor(4400); assert.equal((await state(page)).motion, 'idle');
     });
     for (const [label, width, height, phone] of [['desktop', 1440, 1000, false], ['mobile', 390, 844, true]]) {
-      await test(`${label}: jump transitions from pushing off to tucking to reaching for the floor`, {width, height, phone}, async page => {
+      await test(`${label}: planted takeoff, airborne arc, touch-down and recovery`, {width, height, phone}, async page => {
         const lift = () => page.locator('.pet-visual').evaluate(el => {
           const transform = getComputedStyle(el).transform;
           return transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).f;
         });
-        await action(page, 'jump'); assert.equal((await state(page)).phase, 'prepare');
-        await page.clock.runFor(160); assert.equal((await state(page)).pose, 28);
+        const expectPose = async (ms, phase, frame) => {
+          await page.clock.runFor(ms);
+          const current = await state(page);
+          assert.equal(current.phase, phase);
+          assert.equal(current.pose, frame);
+        };
+        await action(page, 'jump');
+        await expectPose(100, 'prepare', 28);
         assert.ok(Math.abs(await lift()) < 1);
-        await page.clock.runFor(80); assert.equal((await state(page)).phase, 'airborne');
-        assert.equal((await state(page)).pose, 36);
-        assert.equal(await page.locator('.pet-sprite').evaluate(el => el.style.backgroundPosition), '0% 0%');
+        await expectPose(50, 'push', 39);
+        assert.ok(Math.abs(await lift()) < 1, 'The push-off stays planted until lift-off');
+        await expectPose(70, 'airborne', 36);
         const rising = await lift(); assert.ok(rising < 0);
-        await page.clock.runFor(165); assert.equal((await state(page)).pose, 37);
-        assert.equal(await page.locator('.pet-sprite').evaluate(el => el.style.backgroundPosition), '50% 0%');
+        await expectPose(135, 'airborne', 37);
         const nearPeak = await lift();
         assert.ok(nearPeak < -12 && nearPeak < rising, 'The tuck is shown near the peak');
-        await page.clock.runFor(125); assert.equal((await state(page)).pose, 38);
-        const falling = await lift(); assert.ok(falling < 0 && falling > nearPeak, 'Feet extend before touching down');
-        assert.equal(await page.locator('.pet-sprite').evaluate(el => el.style.backgroundPosition), '100% 0%');
-        await page.clock.runFor(65); assert.equal((await state(page)).phase, 'land');
-        assert.ok(Math.abs(await lift()) < 1, 'Touches the floor before showing the landing pose');
-        await page.clock.runFor(100); assert.equal((await state(page)).phase, 'recover');
+        await expectPose(110, 'airborne', 38);
+        assert.ok(await lift() < 0 && await lift() > nearPeak, 'Feet extend before touching down');
+        await expectPose(65, 'land', 40);
+        assert.equal(await page.locator('.pet-sprite').evaluate(el => el.style.backgroundPosition), '50% 100%');
+        assert.ok(Math.abs(await lift()) < 1, 'The first contact pose starts at floor height');
+        await expectPose(40, 'land', 28);
+        await expectPose(65, 'recover', 41);
         assert.ok(Math.abs(await lift()) < 1, 'Does not leave the floor again while straightening');
-        await page.clock.runFor(300); assert.equal((await state(page)).motion, 'idle');
+        await page.clock.runFor(250); assert.equal((await state(page)).motion, 'idle');
       });
     }
+    await test('jump contact sprites keep the planted foot anchor', {}, async page => {
+      const feet = await page.evaluate(async () => {
+        const load = async name => {
+          const img = new Image(); img.src = `/img/pet/field-notes/${name}.webp`; await img.decode();
+          return img;
+        };
+        const [base, jump] = await Promise.all(['transitions', 'jump-contacts'].map(load));
+        const canvas = document.createElement('canvas'); canvas.width = canvas.height = 320;
+        const ctx = canvas.getContext('2d');
+        return [[base, 0, 4], [base, 8, 4], ...[0, 2, 3, 4, 5].map(i => [jump, i, 3])].map(([img, i, cols]) => {
+          ctx.clearRect(0, 0, 320, 320);
+          ctx.drawImage(img, i % cols * 320, Math.floor(i / cols) * 320, 320, 320, 0, 0, 320, 320);
+          const pixels = ctx.getImageData(0, 280, 320, 40).data;
+          let left = 320, right = 0, bottom = 0;
+          for (let p = 0; p < 320 * 40; p++) {
+            if (pixels[p * 4 + 3] < 128) continue;
+            left = Math.min(left, p % 320); right = Math.max(right, p % 320);
+            bottom = Math.max(bottom, 280 + Math.floor(p / 320));
+          }
+          return [(left + right) / 2, bottom];
+        });
+      });
+      const [x, y] = feet[0];
+      for (const [actualX, actualY] of feet) {
+        assert.ok(Math.abs(actualX - x) <= 4 && Math.abs(actualY - y) <= 3, `Foot anchor drifts: ${actualX}, ${actualY}`);
+      }
+    });
     await test('double-click stops the short greeting and queues one jump', {saved: placed}, async page => {
       const p = await point(page);
       await page.mouse.dblclick(p.x, p.y);
       const poses = await trace(page, async () => {}, 1300);
-      assert.deepEqual(poses, [21,23,28,36,37,38,28,23,20]);
+      assert.deepEqual(poses, [21,20,28,39,36,37,38,40,28,41,20]);
       assert.equal((await state(page)).motion, 'idle');
     });
-    await test('jump strip failure keeps the original crouch and the rest of the atlas', {noAtlas: 'jump'}, async page => {
+    await test('jump strip failure keeps the original crouch and the rest of the atlas', {noAtlas: 'jump-contacts'}, async page => {
       const poses = await trace(page, () => action(page, 'jump'), 1100);
-      assert.deepEqual(poses, [20,23,28,23,20]);
+      assert.deepEqual(poses, [20,28,20]);
       assert.equal(await page.locator('#blog-pet').evaluate(el => el.classList.contains('has-motions')), true);
       await action(page, 'read'); await page.clock.runFor(850);
       assert.equal((await state(page)).pose, 5);
