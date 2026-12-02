@@ -27,6 +27,8 @@ function setup(t, { data = doc(), api = API, fetch, draft } = {}) {
   let time = NOW;
   window.Date.now = () => time;
   window.crypto.randomUUID = () => ID2;
+  // This harness bridges window.fetch to Node's Request, which expects a Node AbortSignal.
+  window.AbortController = globalThis.AbortController;
   const timeouts = new Map();
   const intervals = new Map();
   let timerId = 0;
@@ -382,7 +384,7 @@ test('DOM client integrates with real Worker encryption, user checks, source CAS
   });
   await h.login(auth.session);
   await waitForUI(() => !h.$('[data-composer]').hidden || h.$('[data-auth-status]').dataset.error === 'true');
-  assert.equal(h.$('[data-composer]').hidden, false);
+  assert.equal(h.$('[data-composer]').hidden, false, h.$('[data-auth-status]').textContent);
   h.input('真实组件连接的本地夹具 😀 <script>plain text</script>');
   await h.submit();
   assert.equal(puts, 0);

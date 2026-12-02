@@ -1,0 +1,8 @@
+{
+  "name": "jiangnan-daily-notes-gateway",
+  "pages_build_output_dir": "./output",
+  "compatibility_date": "2026-11-07",
+  "services": [
+    { "binding": "DAILY_NOTES", "service": "jiangnan-daily-notes" }
+  ]
+}

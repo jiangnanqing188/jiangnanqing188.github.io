@@ -6,6 +6,7 @@ const REPO = 'jiangnanqing188.github.io';
 const BRANCH = 'master';
 const PATH = 'source/_data/daily.json';
 const CONTENTS = `https://api.github.com/repos/${OWNER_LOGIN}/${REPO}/contents/${PATH}`;
+const RAW = `https://raw.githubusercontent.com/${OWNER_LOGIN}/${REPO}/${BRANCH}/${PATH}`;
 const COOKIE = '__Host-daily-notes-oauth';
 const AUTH_TTL = 600;
 const SESSION_TTL = 3600;
@@ -172,6 +173,14 @@ export function createWorker({ fetch: fetcher = (...args) => globalThis.fetch(..
   async function readNotes(token) {
     const response = await github(`${CONTENTS}?ref=${BRANCH}`, token);
     if (response.status === 404) return { document: { version: 1, entries: [] }, sha: undefined };
+    // Only public reads may use the same archive via raw GitHub when anonymous API quota is exhausted.
+    if (!token && response.status === 403 && response.headers.get('X-RateLimit-Remaining') === '0') {
+      const raw = await github(RAW);
+      if (!raw.ok) fail(503, 'GitHub 小记读取失败，请稍后重试');
+      const document = await boundedJSON(raw, FILE_LIMIT, 503);
+      if (!validDocument(document)) fail(503, '远端小记文件格式无效，未作修改');
+      return { document };
+    }
     if (!response.ok) fail(503, 'GitHub 小记读取失败，请稍后重试');
     const file = await boundedJSON(response, UPSTREAM_LIMIT, 503);
     try {

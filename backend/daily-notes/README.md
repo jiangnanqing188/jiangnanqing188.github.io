@@ -2,6 +2,15 @@
 
 ## 当前交付状态与范围
 
+### 2026-12-02 登录恢复
+
+- 原 `workers.dev` 公网入口返回 Cloudflare `1101`，连健康检查都未到达业务代码。新的 Pages 项目 `jiangnan-daily-notes-gateway` 使用服务绑定 `DAILY_NOTES` 直接调用原有 Worker；不复制密钥、不改变账号或写入目标。备用主域 `https://jiangnan-daily-notes-gateway.pages.dev` 已通过线上健康检查、OAuth 首跳、匿名拒绝和公开读取；正式博客切换与真实登录验收待 GitHub App 回调配置后完成。
+- 使用 Pages 专用 Wrangler profile，进入 `backend/daily-notes/gateway` 后执行 `wrangler pages deploy ./output --project-name jiangnan-daily-notes-gateway --branch master --profile daily-pages-recovery`。`wrangler.json` 声明生产服务绑定，`output/_worker.js` 只转发已列出的 API 方法和路径，保留请求来源与响应。旧 Worker 仍是认证、数据验证和写入的唯一实现。
+- 上线顺序：先验证 Pages 主域；在既有 GitHub App 中追加新主域的 `/auth/callback`（保留旧回调）；最后切换主题的 `daily.api_url`，发布后用正式 `/daily/` 验证真实 GitHub 登录、`/session` 和作者编辑器，另开无会话浏览器验证访客只读。
+- Worker 回退锚点为原版本 `f07da369-0563-44ed-a9c0-bdcd5231612a`。如果回退前端，要分别核对旧 `workers.dev` 是否恢复；仅退回地址并不能修复 Cloudflare `1101`。静态公开历史不依赖作者登录。
+
+### 原始 Worker 开通记录（2026-11-09）
+
 仅包含本目录的 Cloudflare module Worker、Node 定向测试和配置示例，无第三方运行依赖。使用 ES2022、标准 `fetch` / Streams / WebCrypto AES-GCM；测试运行于 Node 22。
 
 **截至 2026-11-09，真实 Worker 为 `https://jiangnan-daily-notes.jiangnanqingwqw.workers.dev`，当前部署版本 `f07da369-0563-44ed-a9c0-bdcd5231612a`。私有 GitHub App `jiangnanqing188-daily-notes` 已创建，并且仅安装到博客单仓库（Contents write / Metadata read，webhook 停用、事件为空）。Client ID 和两个 Secret 已配置，真实 health、公开读取、匿名/伪造会话拒绝、Origin、非法输入、CORS 预检与 OAuth 起始共 8 项门禁通过。**
@@ -51,7 +60,7 @@ path:   source/_data/daily.json
 
 ### `GET /notes`
 
-公开、无需 Cookie 或 Bearer，返回上述 `{version:1,entries:[...]}` JSON。只读取 GitHub Contents API 的 `?ref=master`，不从构建产物/其他分支兜底，不使用发布者私有 token 填充公共缓存。
+公开、无需 Cookie 或 Bearer，返回上述 `{version:1,entries:[...]}` JSON。优先读取 GitHub Contents API 的 `?ref=master`。仅当匿名读取收到 `403` 且 `X-RateLimit-Remaining: 0` 时，改读 `raw.githubusercontent.com` 上同一仓库、同一分支、同一路径的公开 JSON，使用相同文档校验和 700 KiB 上限。不会跟随重定向，不使用作者 token，也不会用于写入时的文件 SHA 校验。
 
 Cloudflare `caches.default` 缓存成功 JSON 120 秒，缓存键为 WorkerOrigin 的 `/notes`（忽略查询参数）。存储响应的 Cache-Control 为 `public, max-age=0, s-maxage=120`：边缘 TTL 120 秒，浏览器不自行沿用 120 秒本地副本。错误为 no-store，无 stale-if-error。边缘缓存仍在有效期时可返回已缓存内容，过期后上游失败返回 503。
 

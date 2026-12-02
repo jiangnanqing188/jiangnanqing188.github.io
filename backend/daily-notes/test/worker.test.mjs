@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorker } from '../worker.mjs';
+import gateway from '../gateway/output/_worker.js';
 
 const ORIGIN = 'https://jiangnanqing188.github.io';
 const WORKER = 'https://daily-notes.example.workers.dev';
 const OWNER = 192717492;
 const FILE = 'source/_data/daily.json';
 const CONTENTS = `https://api.github.com/repos/jiangnanqing188/jiangnanqing188.github.io/contents/${FILE}`;
+const RAW = `https://raw.githubusercontent.com/jiangnanqing188/jiangnanqing188.github.io/master/${FILE}`;
 const SECRET = '07'.repeat(32); // Test fixture only, NOT a deployable secret.
 const ENV = { SESSION_SECRET: SECRET, GITHUB_CLIENT_ID: 'Iv1.fixture', GITHUB_CLIENT_SECRET: 'fixture-only-secret' };
 const ID = '171ce780-6fc9-4a24-b590-9d7af156a6a7';
@@ -50,7 +52,7 @@ function harness(options = {}) {
       const value = JSON.parse(init.body);
       assert.equal(value.client_id, ENV.GITHUB_CLIENT_ID);
       assert.equal(value.client_secret, ENV.GITHUB_CLIENT_SECRET);
-      assert.equal(value.redirect_uri, `${WORKER}/auth/callback`);
+      assert.equal(value.redirect_uri, `${options.workerOrigin || WORKER}/auth/callback`);
       assert.match(value.code_verifier, /^[A-Za-z0-9_-]{43}$/);
       if (usedCodes.has(value.code)) return response({ error: 'bad_verification_code', error_description: 'SECRET_LEAK' });
       usedCodes.add(value.code);
@@ -78,7 +80,12 @@ function harness(options = {}) {
     throw new Error(`Unexpected request ${url}`);
   };
   const worker = createWorker({ fetch: fetcher, now: () => clock, cache, ...(options.testOrigin ? { testOrigin: options.testOrigin } : {}) });
-  const request = (path, init, env = ENV) => worker.fetch(new Request(`${WORKER}${path}`, init), env);
+  const workerOrigin = options.workerOrigin || WORKER;
+  const request = (path, init, env = ENV) => {
+    const incoming = new Request(`${workerOrigin}${path}`, init);
+    return options.gateway ? gateway.fetch(incoming, { DAILY_NOTES: { fetch: req => worker.fetch(req, env) } })
+      : worker.fetch(incoming, env);
+  };
   const start = async () => {
     const result = await request('/auth/start?returnURL=https://evil.example');
     assert.equal(result.status, 302);
@@ -129,6 +136,43 @@ test('public GET reads only fixed master Contents API and caches canonical JSON 
   assert.equal(second.headers.get('Access-Control-Allow-Origin'), null);
   assert.deepEqual(await second.json(), EMPTY());
   assert.equal(h.calls.length, 1);
+});
+
+test('rate-limited public read falls back to the fixed raw archive without credentials', async () => {
+  const document = { version: 1, entries: [{ ...INPUT, created_at: '2026-11-07T12:00:00.000Z' }] };
+  const h = harness({ intercept: (url, init) => {
+    if (url === `${CONTENTS}?ref=master`) return response({}, 403, { 'X-RateLimit-Remaining': '0' });
+    if (url === RAW) {
+      assert.equal(init.headers?.Authorization, undefined);
+      return response(document);
+    }
+  } });
+  const first = await h.request('/notes?ref=main', { headers: { Origin: ORIGIN, Authorization: 'Bearer irrelevant' } });
+  assert.equal(first.status, 200);
+  assert.equal(first.headers.get('Access-Control-Allow-Origin'), ORIGIN);
+  assert.deepEqual(await first.json(), document);
+  assert.deepEqual(h.calls.map(call => call.url), [`${CONTENTS}?ref=master`, RAW]);
+  assert.equal((await h.request('/notes')).status, 200);
+  assert.equal(h.calls.length, 2);
+});
+
+test('raw archive must be validated and is never used for authenticated writes', async t => {
+  for (const raw of [() => response({}, 404), () => response({ version: 2 }),
+    () => response(EMPTY(), 200, { 'Content-Length': String(701 * 1024) }),
+    () => response({}, 302, { Location: 'https://example.com/other.json' })]) {
+    await t.test(raw().status + ' raw response', async () => {
+      const h = harness({ intercept: url => {
+        if (url === `${CONTENTS}?ref=master`) return response({}, 403, { 'X-RateLimit-Remaining': '0' });
+        if (url === RAW) return raw();
+      } });
+      assert.equal((await h.request('/notes')).status, 503);
+      assert.equal(h.values.size, 0);
+      const session = await h.login();
+      assert.equal((await h.post(session)).status, 503);
+      assert.equal(h.calls.filter(call => call.url === RAW).length, 1);
+      assert.ok(h.calls.every(call => call.method !== 'PUT'));
+    });
+  }
 });
 
 test('Workers-compatible fetch permits public API reading without redirect:error', async () => {
@@ -236,6 +280,31 @@ test('complete OAuth → /session → POST sequence, fixed numeric OwnerID not l
     ['GET', 'https://api.github.com/user'], ['GET', `${CONTENTS}?ref=master`], ['PUT', CONTENTS],
   ]);
   assert.equal((await (await h.request('/notes')).json()).entries.length, 1);
+});
+
+test('Pages gateway preserves the public origin for OAuth, the author session and CORS', async () => {
+  const workerOrigin = 'https://jiangnan-daily-notes-gateway.pages.dev';
+  const h = harness({ gateway: true, workerOrigin });
+  assert.equal((await h.request('/health')).status, 200);
+  const flow = await h.start();
+  assert.equal(new URL(flow.result.headers.get('Location')).searchParams.get('redirect_uri'), `${workerOrigin}/auth/callback`);
+  assert.match(flow.result.headers.get('Set-Cookie'), /^__Host-daily-notes-oauth=.*; Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=600$/);
+  const { message } = await h.callback(flow);
+  assert.equal(message.status, 'owner');
+  const session = await h.request('/session', { headers: { Authorization: `Bearer ${message.session}`, Origin: ORIGIN } });
+  assert.equal(session.status, 200);
+  assert.equal(session.headers.get('Access-Control-Allow-Origin'), ORIGIN);
+  assert.equal((await session.json()).role, 'owner');
+  assert.equal((await h.request('/session')).status, 401);
+  assert.equal((await h.post()).status, 401);
+  assert.equal((await h.request('/session', { method: 'OPTIONS', headers: {
+    Origin: ORIGIN, 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'authorization',
+  } })).status, 204);
+  assert.equal((await h.request('/notes')).status, 200);
+  assert.equal((await h.request('/other')).status, 404);
+  assert.equal((await h.request('/auth/callback', { method: 'POST' })).status, 404);
+  assert.equal((await h.request('/notes', { method: 'PUT' })).status, 404);
+  assert.ok(h.calls.every(call => call.method !== 'PUT'));
 });
 
 test('callback returns only opaque session, nonce CSP, safe headers and clears cookie', async () => {
