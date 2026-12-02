@@ -13,6 +13,7 @@ const http = require('node:http');
 const {randomUUID} = require('node:crypto');
 const {chromium} = require('playwright');
 const root = path.resolve(__dirname, '../public');
+const staticEntries = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../source/_data/daily.json'), 'utf8')).entries;
 const qa = process.env.DAILY_QA_DIR || fs.mkdtempSync('/tmp/daily-qa-');
 const productionApi = 'https://jiangnan-daily-notes.jiangnanqingwqw.workers.dev';
 const report = {scope: 'Local generated HTML and Chromium; simulated Worker/OAuth responses, NOT production identity or GitHub/Cloudflare validation.', productionApiRequests: 0, realOAuthRequests: 0, groups: []};
@@ -46,6 +47,10 @@ const staticServer = http.createServer((req, res) => {
     assert.equal(attributes.length, 1, 'Daily HTML must have exactly one API URL attribute');
     assert.ok(['', productionApi].includes(attributes[0][1]), 'Daily API source must be empty or the approved production URL');
     html = html.replace(attributes[0][0], `data-api-url="${apiOn ? api : ''}"`);
+    if (apiOn) {
+      // Keep API fixtures independent of published notes, which the client intentionally never removes.
+      html = html.replace(/(<script id="daily-initial" type="application\/json">)[\s\S]*?(<\/script>)/, '$1{"version":1,"entries":[]}$2');
+    }
     res.end(html); return;
   }
   fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
@@ -151,14 +156,14 @@ await (async () => {
   await listen(apiServer); api = `http://localhost:${apiServer.address().port}`;
   try {
     browser = await chromium.launch({executablePath: process.env.CHROME_BIN || '/opt/google/chrome/chrome', headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage']});
-    await group('注入未配置/静态空数据/桌面与320、390手机/深色/导航与焦点', async () => {
+    await group('注入未配置/真实静态档案/桌面与320、390手机/深色/导航与焦点', async () => {
       apiOn = false;
       for (const [width, dark] of [[1440, false], [1024, false], [800, false], [761, false], [760, false], [390, false], [320, false], [390, true], [1440, true]]) {
         await contextPage(width, async page => {
           await visit(page);
           assert.ok(await page.locator('[data-login]').isDisabled());
           assert.equal(await page.locator('[data-composer]').isVisible(), false);
-          assert.equal(await page.locator('.daily-entry').count(), 0);
+          assert.equal(await page.locator('.daily-entry').count(), staticEntries.length);
           assert.match(await page.locator('[data-read-status]').innerText(), /尚未启用/);
           assert.equal(await page.locator('header nav [aria-current="page"]').innerText(), '小记');
           await page.locator('[data-daily-filter="全部"]').focus();
@@ -171,7 +176,7 @@ await (async () => {
           }
         }, {dark});
       }
-      await contextPage(390, async page => { await visit(page); assert.equal(await page.locator('[data-composer]').isVisible(), false); assert.ok(await page.locator('[data-login]').isDisabled()); await noOverflow(page); }, {js: false});
+      await contextPage(390, async page => { await visit(page); assert.equal(await page.locator('.daily-entry').count(), staticEntries.length); assert.equal(await page.locator('[data-composer]').isVisible(), false); assert.ok(await page.locator('[data-login]').isDisabled()); await noOverflow(page); }, {js: false});
     });
     await group('访客公开读取/时间线筛选/纯文本XSS与长正文', async () => {
       apiOn = true; state.entries = [...fixture, {id: randomUUID(), created_at: '2026-11-01T00:00:00.000Z', mood: '随手记', body: '<img src=x onerror="window.testXss=1"><script>window.testXss=1</script>\n' + 'A'.repeat(800)}];
