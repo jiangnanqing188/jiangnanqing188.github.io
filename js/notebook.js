@@ -112,12 +112,45 @@ const links = [...document.querySelectorAll('.toc nav a')];
 const tocLinks = new Map(links.map(link => [decodeURIComponent(link.hash.slice(1)), link]));
 const sections = [...document.querySelectorAll('.prose h2, .prose h3')].filter(section => tocLinks.has(section.id));
 if (sections.length) {
+  /*! Chapter strip adapted from Bencho Step Player by Lorenzo Cabra (MIT).
+   * Source: https://github.com/cabralorenzo/bencho/blob/2702ce8f983519794a9268bb61abd8c282b66fa7/blocks/step-player/StepPlayer.tsx
+   * Notice: /licenses/bencho-card-swap.txt */
+  const meter = document.querySelector('.toc-meter');
+  const chapters = meter ? sections.filter(section => section.tagName === 'H2') : [];
+  const steps = meter ? [...meter.children] : [];
+  const end = meter && document.querySelector('.article-end');
+  const summary = meter && meter.parentElement;
   const updateToc = () => {
     const headerBottom = document.querySelector('.site-header').getBoundingClientRect().bottom;
     const readingLine = Math.max(headerBottom + 24, innerHeight * .35);
+    const chapterTops = [];
     let current;
     for (const section of sections) {
-      if (section.getBoundingClientRect().top <= readingLine) current = tocLinks.get(section.id);
+      const top = section.getBoundingClientRect().top;
+      if (top <= readingLine) current = tocLinks.get(section.id);
+      if (section === chapters[chapterTops.length]) chapterTops.push(top);
+    }
+    // Bencho's visited/full, current/filling, future/empty ink; scroll determines the fill, not a timer.
+    if (meter) {
+      const active = chapterTops.findLastIndex(top => top <= readingLine);
+      const endTop = end.getBoundingClientRect().top;
+      const docked = compactNavigation.matches && active >= 0 && endTop > headerBottom &&
+        summary.getBoundingClientRect().bottom <= headerBottom;
+      meter.toggleAttribute('data-docked', docked);
+      if (docked) meter.style.setProperty('--chapter-dock', `${headerBottom}px`);
+      if (meter.dataset.chapter !== String(active)) {
+        meter.dataset.chapter = active;
+        steps.forEach((step, i) => {
+          step.dataset.state = i < active ? 'past' : i === active ? 'current' : 'ahead';
+        });
+      }
+      if (active >= 0) {
+        const start = chapterTops[active];
+        const stop = chapterTops[active + 1] ?? endTop;
+        const progress = Math.min(1, (readingLine - start) / Math.max(1, stop - start));
+        steps[active].style.setProperty('--chapter-fill', progress);
+      }
+      meter.hidden = false;
     }
     links.forEach(link => {
       if (link === current) link.setAttribute('aria-current', 'location');
@@ -142,21 +175,39 @@ if (sections.length) {
   updateToc();
 }
 
-// Keep code readable and comments tied to the existing article pathname.
+// A small checklist-style confirmation; the source code stays selectable.
 for (const figure of document.querySelectorAll('.prose figure.highlight')) {
+  const code = figure.querySelector('.code pre') || figure.querySelector('pre');
   const button = document.createElement('button');
   button.className = 'code-copy';
   button.type = 'button';
-  button.textContent = '复制';
   button.setAttribute('aria-label', '复制这段代码');
+  button.innerHTML = `<svg class="copy-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5V4H4v12h1"/></svg>
+    <svg class="copy-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>复制</span>`;
+  const label = button.querySelector('span');
+  const status = document.createElement('span');
+  status.className = 'copy-status';
+  status.setAttribute('role', 'status');
+  let resetTimer;
   button.addEventListener('click', async () => {
+    clearTimeout(resetTimer);
     try {
-      await navigator.clipboard.writeText(figure.querySelector('.code pre')?.textContent || figure.querySelector('pre').textContent);
-      button.textContent = '已复制';
-    } catch { button.textContent = '请选中复制'; }
-    setTimeout(() => { button.textContent = '复制'; }, 2000);
+      await navigator.clipboard.writeText(code.textContent);
+      button.dataset.state = 'copied';
+      label.textContent = '已复制';
+      status.textContent = '代码已复制';
+    } catch {
+      delete button.dataset.state;
+      label.textContent = '请手动复制';
+      status.textContent = '无法访问剪贴板，请选中代码后手动复制';
+    }
+    resetTimer = setTimeout(() => {
+      delete button.dataset.state;
+      label.textContent = '复制';
+      status.textContent = '';
+    }, 2000);
   });
-  figure.prepend(button);
+  figure.prepend(button, status);
 }
 const commentButton = document.querySelector('#load-comments');
 if (commentButton) commentButton.addEventListener('click', () => {
