@@ -4,7 +4,7 @@
 
 ### 2026-12-02 登录恢复
 
-- 原 `workers.dev` 公网入口返回 Cloudflare `1101`，连健康检查都未到达业务代码。新的 Pages 项目 `jiangnan-daily-notes-gateway` 使用服务绑定 `DAILY_NOTES` 直接调用原有 Worker；不复制密钥、不改变账号或写入目标。备用主域 `https://jiangnan-daily-notes-gateway.pages.dev` 已通过线上健康检查、OAuth 首跳、匿名拒绝和公开读取；正式博客切换与真实登录验收待 GitHub App 回调配置后完成。
+- 原 `workers.dev` 公网入口返回 Cloudflare `1101`，连健康检查都未到达业务代码。新的 Pages 项目 `jiangnan-daily-notes-gateway` 使用服务绑定 `DAILY_NOTES` 直接调用原有 Worker；不复制密钥、不改变账号或写入目标。备用主域 `https://jiangnan-daily-notes-gateway.pages.dev` 已通过线上健康检查、OAuth 首跳、匿名拒绝和公开读取；正式博客已切换（源码 `cc7874d`，Pages `7c67137`）。在正式 `/daily/` 完成真实 GitHub 授权后，经 `/session` 核对通过，已显示作者编辑器；未登录页面仍只读，原有 1 条小记可读。未发布测试正文。
 - 使用 Pages 专用 Wrangler profile，进入 `backend/daily-notes/gateway` 后执行 `wrangler pages deploy ./output --project-name jiangnan-daily-notes-gateway --branch master --profile daily-pages-recovery`。`wrangler.json` 声明生产服务绑定，`output/_worker.js` 只转发已列出的 API 方法和路径，保留请求来源与响应。旧 Worker 仍是认证、数据验证和写入的唯一实现。
 - 上线顺序：先验证 Pages 主域；在既有 GitHub App 中追加新主域的 `/auth/callback`（保留旧回调）；最后切换主题的 `daily.api_url`，发布后用正式 `/daily/` 验证真实 GitHub 登录、`/session` 和作者编辑器，另开无会话浏览器验证访客只读。
 - Worker 回退锚点为原版本 `f07da369-0563-44ed-a9c0-bdcd5231612a`。如果回退前端，要分别核对旧 `workers.dev` 是否恢复；仅退回地址并不能修复 Cloudflare `1101`。静态公开历史不依赖作者登录。
