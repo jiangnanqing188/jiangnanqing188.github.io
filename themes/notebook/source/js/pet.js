@@ -249,6 +249,12 @@
   let pendingAction = null;
   const animated = () => !quiet && !reducedMotion.matches;
   const paintPose = (layer, frame) => {
+    if (frame >= 42) {
+      layer.style.backgroundImage = "url('/img/pet/field-notes/nap.webp')";
+      layer.style.backgroundSize = '200% 100%';
+      layer.style.backgroundPosition = `${(frame - 42) * 100}% 0`;
+      return;
+    }
     if (frame >= 36) {
       layer.style.backgroundImage = "url('/img/pet/field-notes/jump-contacts.webp')";
       const index = frame - 36;
@@ -385,6 +391,12 @@
   jumpAtlas.fetchPriority = 'low';
   jumpAtlas.src = '/img/pet/field-notes/jump-contacts.webp';
   jumpAtlas.decode().then(() => { jumpAtlasReady = true; }, () => {});
+
+  const napAtlas = new Image();
+  let napAtlasReady = false;
+  napAtlas.fetchPriority = 'low';
+  napAtlas.src = '/img/pet/field-notes/nap.webp';
+  napAtlas.decode().then(() => { napAtlasReady = true; }, () => {});
 
   const ACTIONS = {
     wave: {steps: [[21, 110, 'prepare'], [22, 120, 'prepare'], [0, 130], [1, 150], [2, 160], [1, 160], [2, 160], [1, 160], [0, 130, 'recover'], [22, 120, 'recover'], [21, 120, 'recover'], [20, 150, 'recover']]},
@@ -540,7 +552,7 @@
       setPose(18);
       return;
     }
-    run('napping', [[25, 170, 'drowsy'], [8, 300, 'drowsy'], [16, 490, 'drowsy'], [23, 100, 'crouch'], [28, 170, 'crouch'], [29, 170, 'crouch'], [30, 170, 'sit'], [17, 400, 'sit'], [18, 450, 'doze']], {end: 'sleeping'});
+    run('napping', [[25, 170, 'drowsy'], [8, 300, 'drowsy'], [16, 440, 'drowsy'], [napAtlasReady ? 42 : 23, 155, 'crouch'], [28, 155, 'crouch'], [29, 130, 'crouch'], ...(napAtlasReady ? [[43, 95, 'crouch']] : []), [30, 130, 'sit'], [17, 355, 'sit'], [18, 450, 'doze']], {end: 'sleeping'});
   };
   const wake = () => {
     clearTimeout(idleTimer);
@@ -552,12 +564,17 @@
     if (!['sleeping', 'napping', 'waking'].includes(motion)) return;
     if (hidden || !animated() || document.hidden) { rest(); return; }
     if (motion === 'waking') return; // Repeated pointer/keyboard activity must not restart waking.
-    const rise = [[30, 165, 'stand'], [29, 155, 'stand'], [28, 145, 'stand'], [23, 140, 'stand'], [20, 120, 'recover']];
-    const steps = [17, 18].includes(pose) ? [[17, 170, 'sit'], ...rise]
+    const settle = [[23, 125, 'stand'], [20, 120, 'recover']];
+    const shallow = [[28, 145, 'stand'], ...settle];
+    const mid = [[29, 130, 'stand'], ...shallow];
+    const deep = napAtlasReady ? [[43, 90, 'stand'], ...mid] : mid;
+    const rise = [[30, 125, 'stand'], ...deep];
+    const steps = [17, 18].includes(pose) ? [[17, 155, 'sit'], ...rise]
       : pose === 30 ? rise
-      : pose === 29 ? [[29, 180, 'stand'], [28, 180, 'stand'], [23, 180], [20, 220, 'recover']]
-      : pose === 28 ? [[28, 180, 'stand'], [23, 180], [20, 220, 'recover']]
-      : pose === 23 ? [[23, 140, 'stand'], [20, 120, 'recover']]
+      : pose === 43 ? deep
+      : pose === 29 ? mid
+      : pose === 28 ? shallow
+      : pose === 42 || pose === 23 ? settle
       : [[pose, 140, 'stand'], [25, 160], [21, 160], [20, 200, 'recover']];
     run('waking', steps, {done: finishPending});
   };

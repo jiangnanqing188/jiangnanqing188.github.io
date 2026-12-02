@@ -74,7 +74,7 @@ async function main() {
     });
     if (js && clock) await page.clock.install({time: new Date('2026-11-04T12:00:00Z')});
     await page.goto(base + url, {waitUntil: 'load'});
-    if (js && (!noAtlas || noAtlas === 'jump-contacts')) await page.waitForSelector('#blog-pet.has-motions');
+    if (js && ![true, 'transitions'].includes(noAtlas)) await page.waitForSelector('#blog-pet.has-motions');
     if (js && clock) await page.clock.pauseAt(new Date('2026-11-04T12:00:01Z'));
     return {page, context, errors};
   }
@@ -87,7 +87,7 @@ async function main() {
   try {
     browser = await chromium.launch({headless: true, executablePath: process.env.CHROME_PATH || '/opt/google/chrome/chrome', args: ['--no-sandbox']});
     await test('atlas / alpha / payload', {}, async page => {
-      for (const [name, width, height, limit] of [['actions', 1280, 1600, 650000], ['transitions', 1280, 1280, 500000], ['jump-contacts', 960, 640, 190000]]) {
+      for (const [name, width, height, limit] of [['actions', 1280, 1600, 650000], ['transitions', 1280, 1280, 500000], ['jump-contacts', 960, 640, 190000], ['nap', 640, 320, 65000]]) {
         assert.ok(fs.statSync(path.join(root, `img/pet/field-notes/${name}.webp`)).size < limit);
         assert.deepEqual(await page.evaluate(async name => {
           const img = new Image(); img.src = `/img/pet/field-notes/${name}.webp`; await img.decode();
@@ -379,9 +379,23 @@ async function main() {
     });
     await test('sleep and wake both traverse the crouch frames', {}, async page => {
       const asleep = await trace(page, () => action(page, 'nap'), 3000);
-      assert.deepEqual(asleep, [20,25,8,16,23,28,29,30,17,18]);
+      assert.deepEqual(asleep, [20,25,8,16,42,28,29,43,30,17,18]);
       const awake = await trace(page, () => action(page, 'read'), 1550);
-      assert.deepEqual(awake.slice(0, 7), [18,17,30,29,28,23,20]);
+      assert.deepEqual(awake.slice(0, 8), [18,17,30,43,29,28,23,20]);
+      assert.equal((await state(page)).motion, 'read');
+    });
+    await test('waking during the new mid-crouch rises from that pose without sitting again', {}, async page => {
+      await action(page, 'nap'); await page.clock.runFor(1380);
+      assert.equal((await state(page)).pose, 43);
+      const poses = await trace(page, () => action(page, 'read'), 680);
+      assert.deepEqual(poses, [43,29,28,23,20]);
+      assert.equal((await state(page)).motion, 'read');
+    });
+    await test('nap atlas failure keeps existing sleep, wake and queued intent', {noAtlas: 'nap'}, async page => {
+      const sleep = await trace(page, () => action(page, 'nap'), 2750);
+      assert.deepEqual(sleep, [20,25,8,16,23,28,29,30,17,18]);
+      const awake = await trace(page, () => action(page, 'read'), 900);
+      assert.deepEqual(awake, [18,17,30,29,28,23,20]);
       assert.equal((await state(page)).motion, 'read');
     });
     await test('new requests wait for the current hand/book to recover', {}, async page => {
