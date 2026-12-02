@@ -95,7 +95,7 @@ async function group(name, run) {
   catch (error) { report.groups.push({name, passed: false, error: error.stack}); console.error(`FAIL ${name}: ${error.message}`); }
 }
 async function contextPage(width, run, {dark = false, js = true, storageFails = false} = {}) {
-  const context = await browser.newContext({viewport: {width, height: width > 760 ? 1000 : 844}, reducedMotion: 'reduce', javaScriptEnabled: js, serviceWorkers: 'block'});
+  const context = await browser.newContext({viewport: {width, height: width > 760 ? 1000 : 844}, reducedMotion: 'reduce', javaScriptEnabled: js, serviceWorkers: 'block', hasTouch: width <= 760});
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.origin === productionApi) report.productionApiRequests++;
@@ -186,6 +186,28 @@ await (async () => {
         assert.equal(await page.locator('[data-daily-filter="小确幸"]').getAttribute('aria-pressed'), 'true');
       });
       await contextPage(390, async page => { await visit(page); await noOverflow(page); await shot(page, 'daily-mobile-public-mock'); });
+    });
+    await group('Bencho 心情磁吸：键盘与手机筛选不移动点击区域 / 减弱动效保留选中状态', async () => {
+      apiOn = true; state.entries = fixture;
+      for (const width of [1440, 390]) await contextPage(width, async page => {
+        await page.emulateMedia({reducedMotion: 'no-preference'});
+        await visit(page);
+        const buttons = page.locator('[data-daily-filter]');
+        const before = await buttons.evaluateAll(items => items.map(el => [el.offsetLeft, el.offsetWidth]));
+        const filter = buttons.getByText('小确幸', {exact: true});
+        const button = page.getByRole('button', {name: '小确幸'});
+        if (width === 390) await button.tap();
+        else { await button.focus(); await page.keyboard.press('Space'); }
+        assert.equal(await button.getAttribute('aria-pressed'), 'true');
+        assert.equal(await page.locator('.daily-entry').count(), 1);
+        await page.waitForFunction(() => new DOMMatrix(getComputedStyle(document.querySelector('[data-daily-filter="小确幸"] span')).transform).a > 1.08);
+        assert.deepEqual(await buttons.evaluateAll(items => items.map(el => [el.offsetLeft, el.offsetWidth])), before);
+        await noOverflow(page);
+        await shot(page, `daily-${width}-magnetic-mock`);
+        await page.emulateMedia({reducedMotion: 'reduce'});
+        assert.equal(await filter.evaluate(el => getComputedStyle(el).transform), 'none');
+        assert.equal(await button.getAttribute('aria-pressed'), 'true');
+      }, {dark: width === 390});
     });
     await group('读取503显式失败/重试恢复而非假空', async () => {
       apiOn = true; state.readError = true;

@@ -112,12 +112,45 @@ const links = [...document.querySelectorAll('.toc nav a')];
 const tocLinks = new Map(links.map(link => [decodeURIComponent(link.hash.slice(1)), link]));
 const sections = [...document.querySelectorAll('.prose h2, .prose h3')].filter(section => tocLinks.has(section.id));
 if (sections.length) {
+  /*! Chapter strip adapted from Bencho Step Player by Lorenzo Cabra (MIT).
+   * Source: https://github.com/cabralorenzo/bencho/blob/2702ce8f983519794a9268bb61abd8c282b66fa7/blocks/step-player/StepPlayer.tsx
+   * Notice: /licenses/bencho-card-swap.txt */
+  const meter = document.querySelector('.toc-meter');
+  const chapters = meter ? sections.filter(section => section.tagName === 'H2') : [];
+  const steps = meter ? [...meter.children] : [];
+  const end = meter && document.querySelector('.article-end');
+  const summary = meter && meter.parentElement;
   const updateToc = () => {
     const headerBottom = document.querySelector('.site-header').getBoundingClientRect().bottom;
     const readingLine = Math.max(headerBottom + 24, innerHeight * .35);
+    const chapterTops = [];
     let current;
     for (const section of sections) {
-      if (section.getBoundingClientRect().top <= readingLine) current = tocLinks.get(section.id);
+      const top = section.getBoundingClientRect().top;
+      if (top <= readingLine) current = tocLinks.get(section.id);
+      if (section === chapters[chapterTops.length]) chapterTops.push(top);
+    }
+    // Bencho's visited/full, current/filling, future/empty ink; scroll determines the fill, not a timer.
+    if (meter) {
+      const active = chapterTops.findLastIndex(top => top <= readingLine);
+      const endTop = end.getBoundingClientRect().top;
+      const docked = compactNavigation.matches && active >= 0 && endTop > headerBottom &&
+        summary.getBoundingClientRect().bottom <= headerBottom;
+      meter.toggleAttribute('data-docked', docked);
+      if (docked) meter.style.setProperty('--chapter-dock', `${headerBottom}px`);
+      if (meter.dataset.chapter !== String(active)) {
+        meter.dataset.chapter = active;
+        steps.forEach((step, i) => {
+          step.dataset.state = i < active ? 'past' : i === active ? 'current' : 'ahead';
+        });
+      }
+      if (active >= 0) {
+        const start = chapterTops[active];
+        const stop = chapterTops[active + 1] ?? endTop;
+        const progress = Math.min(1, (readingLine - start) / Math.max(1, stop - start));
+        steps[active].style.setProperty('--chapter-fill', progress);
+      }
+      meter.hidden = false;
     }
     links.forEach(link => {
       if (link === current) link.setAttribute('aria-current', 'location');

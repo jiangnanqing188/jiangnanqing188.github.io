@@ -497,6 +497,107 @@ async function main() {
       return {touch, fallback};
     });
     await group('No application JavaScript: native details and real video play / pause / static return remain usable', () => withPage({width: 1440, height: 1000}, false, page => playback(page, false, 'desktop-no-js')));
+    await group('Bencho home Tilt Card responds to the pointer, keeps its frame, and parks at rest', async () => {
+      const desktop = await withPage({width: 1440, height: 1000}, true, async page => {
+        await page.emulateMedia({reducedMotion: 'no-preference'});
+        await visit(page, '/');
+        const frame = page.locator('.testground-scene');
+        const rect = await frame.boundingBox();
+        const art = frame.locator('img');
+        const transform = () => art.evaluate(el => el.style.transform);
+        await page.mouse.move(rect.x + rect.width * .88, rect.y + rect.height * .27);
+        await page.waitForFunction(() => parseFloat(document.querySelector('.testground-art').style.transform.match(/rotateY\((.+)deg\)/)?.[1]) > 3);
+        assert.deepEqual(await frame.boundingBox(), rect);
+        await noOverflow(page, 'Home with tilted illustration');
+        await page.screenshot({path: path.join(qa, 'desktop-home-tilt.png')});
+        await page.mouse.move(10, 10);
+        await page.waitForFunction(() => !document.querySelector('.testground-art').style.transform);
+        await page.mouse.move(rect.x + rect.width * .17, rect.y + rect.height * .73);
+        await page.waitForFunction(() => document.querySelector('.testground-art').style.transform.includes('rotateY(-'));
+        await page.emulateMedia({reducedMotion: 'reduce'});
+        await page.waitForFunction(() => !document.querySelector('.testground-art').style.transform);
+        await page.mouse.move(rect.x + rect.width * .9, rect.y + rect.height * .6);
+        assert.equal(await transform(), '');
+        return true;
+      });
+      const touch = await withPage({width: 390, height: 844}, true, async page => {
+        await page.emulateMedia({reducedMotion: 'no-preference'});
+        await visit(page, '/');
+        const frame = page.locator('.testground-scene');
+        await frame.scrollIntoViewIfNeeded();
+        const rect = await frame.boundingBox();
+        const x = Math.round(rect.x + rect.width * .76), y = Math.round(rect.y + rect.height * .68);
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]});
+        await page.waitForFunction(() => document.querySelector('.testground-art').style.transform.includes('rotateY('));
+        await page.screenshot({path: path.join(qa, 'mobile-home-tilt.png')});
+        const start = await page.evaluate(() => scrollY);
+        for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y: y - i * 13}]});
+        await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+        await page.waitForFunction(start => scrollY > start + 25, start);
+        await page.waitForFunction(() => !document.querySelector('.testground-art').style.transform);
+        await noOverflow(page, 'Home after touch and scroll');
+        return true;
+      });
+      return {desktop, touch};
+    });
+    await group('Bencho chapter strip follows actual reading, preserves mobile disclosure and no-JS links', async () => {
+      const route = '/2026/11/25/ai-use-experience-2026/';
+      const desktop = await withPage({width: 1440, height: 1000}, true, async page => {
+        await page.emulateMedia({reducedMotion: 'no-preference'});
+        await visit(page, route);
+        const meter = page.locator('.toc-meter');
+        const chapters = page.locator('.prose [data-field-section]');
+        const ids = await chapters.evaluateAll(items => items.map(el => el.id));
+        assert.equal(await meter.locator('.toc-meter-step').count(), ids.length);
+        assert.equal(await meter.getAttribute('data-chapter'), '-1');
+        const go = (index, fraction) => page.evaluate(({ids, index, fraction}) => {
+          const a = document.getElementById(ids[index]).getBoundingClientRect().top;
+          const b = document.getElementById(ids[index + 1]).getBoundingClientRect().top;
+          scrollBy({top: a + (b - a) * fraction - innerHeight * .35, behavior: 'instant'});
+        }, {ids, index, fraction});
+        await go(1, .42);
+        await page.waitForFunction(() => document.querySelector('.toc-meter').dataset.chapter === '1');
+        assert.equal(await meter.locator('[data-state="past"]').count(), 1);
+        const fill = await meter.locator('[data-state="current"]').evaluate(el => Number(el.style.getPropertyValue('--chapter-fill')));
+        assert.ok(Math.abs(fill - .42) < .02, `Actual chapter position: ${fill}`);
+        await noOverflow(page, 'Reading with chapter progress');
+        await page.screenshot({path: path.join(qa, 'desktop-article-chapters.png')});
+        await go(0, .25);
+        await page.waitForFunction(() => document.querySelector('.toc-meter').dataset.chapter === '0');
+        assert.equal(await meter.locator('[data-state="past"]').count(), 0);
+        return ids.length;
+      });
+      const mobile = await withPage({width: 390, height: 844}, true, async page => {
+        await visit(page, route);
+        const details = page.locator('.toc details');
+        assert.equal(await details.evaluate(el => el.open), false);
+        await details.locator('summary').scrollIntoViewIfNeeded();
+        await page.screenshot({path: path.join(qa, 'mobile-article-chapters.png')});
+        await details.locator('summary').tap();
+        const link = details.locator('.toc-level-2').nth(2);
+        const hash = await link.getAttribute('href');
+        await link.tap();
+        await page.waitForFunction(hash => decodeURIComponent(location.hash) === decodeURIComponent(hash), hash);
+        assert.equal(await details.evaluate(el => el.open), false);
+        const meter = page.locator('.toc-meter[data-docked]');
+        await meter.waitFor({state: 'visible'});
+        assert.equal(await meter.getAttribute('data-chapter'), '2');
+        assert.equal(await meter.locator('[data-state="past"]').count(), 2);
+        await noOverflow(page, 'Mobile chapter jump');
+        await page.screenshot({path: path.join(qa, 'mobile-article-chapters-docked.png')});
+        await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
+        await meter.waitFor({state: 'hidden'});
+        return true;
+      });
+      const noJs = await withPage({width: 390, height: 844}, false, async page => {
+        await visit(page, route);
+        assert.equal(await page.locator('.toc-meter').isVisible(), false);
+        assert.ok(await page.locator('.toc-level-2').first().isVisible());
+        return true;
+      });
+      return {desktopChapters: desktop, mobile, noJs};
+    });
     await group('Bencho Image Accordion: elastic hover, keyboard preview and real chooser links', () => withPage({width: 1440, height: 1000}, true, async page => {
       await page.emulateMedia({reducedMotion: 'no-preference'});
       await visit(page, '/projects/');
