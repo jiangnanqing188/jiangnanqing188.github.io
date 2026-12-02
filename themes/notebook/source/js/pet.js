@@ -414,9 +414,11 @@
   };
   // Mid-action replies first put the book/hand away instead of teleporting from
   // an open-book or raised-arm pose. A second request replaces, not extends, it.
+  const walkPlant = () => jumpAtlasReady ? 41 : 28; // Both feet align with the neutral pose.
+  const walkRecovery = () => [[walkPlant(), 105, 'plant'], [20, 115, 'recover']];
   const recoverySteps = () => {
     if (['walk-start', 'walking', 'walk-stop'].includes(motion)) {
-      return pose === REST_POSE ? [] : [[23, 160, 'plant'], [20, 140, 'recover']];
+      return pose === REST_POSE ? [] : walkRecovery();
     }
     if ([4, 5, 6, 7, 24].includes(pose)) return [[24, 140, 'recover'], [23, 140, 'recover'], [20, 140, 'recover']];
     if ([8, 9, 10, 11, 25, 26, 27].includes(pose)) return [[27, 160, 'recover'], [21, 140, 'recover'], [20, 140, 'recover']];
@@ -429,10 +431,15 @@
     pendingAction = null;
     if (next) play(next);
   };
-  let flight = null, wanderTimer, walkRaf;
+  let flight = null, wanderTimer, walkRaf, walkPosition;
   const stopWalk = (reset = true) => {
     cancelAnimationFrame(walkRaf);
     walkRaf = null;
+    if (walkPosition) {
+      pet.style.removeProperty('translate');
+      position(walkPosition.x, walkPosition.y);
+      walkPosition = null;
+    }
     if (reset && ['walk-start', 'walking', 'walk-stop'].includes(motion)) rest();
   };
   const stopWalkForMenu = () => {
@@ -486,31 +493,34 @@
     targetX = Math.max(lane.min, Math.min(targetX, lane.max));
     if (Math.abs(targetX - box.x) < 12) { play('look-around'); return; }
     pet.classList.toggle('face-right', targetX > box.x);
-    run('walk-start', [[23, 200, 'prepare']], {end: 'walking', done: () => {
+    run('walk-start', [[walkPlant(), 110, 'prepare']], {end: 'walking', done: () => {
       const began = performance.now();
       const dx = targetX - box.x;
-      // Step count follows distance; the footfall cadence stays even. Ease
-      // horizontal speed only across the first and last footfall.
-      const count = Math.max(2, Math.round(Math.abs(dx) / (box.width * .05)));
-      const gait = [32, 13, 33, 14, 34, 35, 12];
+      // Use one set of drawings. The planted leg passes under the body as the
+      // other leg swings forward; end on the next contact, not a random phase.
+      const gait = [14, 15, 12, 13];
+      const count = gait.length * Math.max(1, Math.round(Math.abs(dx) / (box.width * .19))) + 1;
+      const beat = 120;
       const token = motionToken;
       setPose(gait[0]);
       pet.dataset.phase = 'perform';
       const step = now => {
         if (token !== motionToken) return;
-        const progress = Math.min(count, (now - began) / 185);
+        const progress = Math.min(count, (now - began) / beat);
         const remaining = count - progress;
         const travelled = progress < 1 ? progress ** 2 / 2
           : remaining < 1 ? count - 1 - remaining ** 2 / 2 : progress - .5;
-        position(box.x + dx * travelled / (count - 1), box.y);
+        const offset = dx * travelled / (count - 1);
+        walkPosition = {x: box.x + offset, y: box.y};
         if (progress < count) {
+          pet.style.translate = `${offset}px`;
+          if (!bubble.hidden) placeBubble();
           setPose(gait[Math.floor(progress) % gait.length]);
-          visual.style.transform = `translateY(${-(Math.sin(progress * Math.PI) ** 2) * box.width * .006}px)`;
           walkRaf = requestAnimationFrame(step);
           return;
         }
-        walkRaf = null;
-        run('walk-stop', [[23, 180, 'plant'], [20, 200, 'recover']], {done: save});
+        stopWalk(false);
+        run('walk-stop', walkRecovery(), {done: save});
       };
       walkRaf = requestAnimationFrame(step);
     }});
