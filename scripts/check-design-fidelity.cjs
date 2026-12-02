@@ -306,6 +306,7 @@ async function main() {
         assert.ok(contacts.hrefs.includes('mailto:jiangnanqingwqw@163.com'));
         assert.ok(!contacts.hrefs.some(href => /^(tel:|weixin:)|wpa\.qq|qm\.qq/i.test(href)), 'Unexpected phone/WeChat/QQ contact link');
         assert.ok(!/(?:^|\D)1[3-9]\d{9}(?:\D|$)|(?:QQ|微信|wechat)\s*[:：号]?\s*[a-zA-Z0-9_-]{5,}/i.test(contacts.text), 'Unexpected extra contact identifier');
+        assert.equal(await page.locator('.award').filter({hasText: '睿抗智能侦察车'}).locator('.award-result').innerText(), '全国总决赛一等奖');
         await noOverflow(page, `${label} about`);
         await page.screenshot({path: path.join(qa, `${label}-about-light.png`)});
         const nav = page.locator('nav[aria-label="关于页导航"]');
@@ -362,6 +363,7 @@ async function main() {
         await search.fill('数据飞轮');
         assert.equal((await indexRequest).status(), 200);
         await page.waitForFunction(() => document.querySelector('#result-count').textContent === '1 篇记录');
+        assert.equal(await page.locator('.archive-digit-strip').evaluate(el => el.style.transform), 'translateY(-1em)', 'Reduced motion shows the final count immediately');
         assert.match(await page.locator('[data-note]:visible h3').innerText(), /YOLOv5/);
         await search.fill('无匹配项--not-found--');
         assert.ok(await page.locator('#empty-state').isVisible());
@@ -495,6 +497,102 @@ async function main() {
       return {touch, fallback};
     });
     await group('No application JavaScript: native details and real video play / pause / static return remain usable', () => withPage({width: 1440, height: 1000}, false, page => playback(page, false, 'desktop-no-js')));
+    await group('Bencho Image Accordion: elastic hover, keyboard preview and real chooser links', () => withPage({width: 1440, height: 1000}, true, async page => {
+      await page.emulateMedia({reducedMotion: 'no-preference'});
+      await visit(page, '/projects/');
+      const picker = page.locator('.project-picker');
+      const frames = picker.getByRole('button');
+      const pharmacy = frames.nth(1);
+      const link = picker.locator('[data-picker-link]');
+      assert.equal(await frames.count(), 4);
+      assert.equal(await link.getAttribute('href'), '/projects/ruikang/');
+      const before = (await pharmacy.boundingBox()).width;
+      await pharmacy.hover();
+      await page.waitForFunction(() => {
+        const frame = document.querySelectorAll('.project-picker-frame')[1];
+        return Number(frame.style.flexGrow) > 1.2 && Number(frame.style.flexGrow) < 3.3;
+      });
+      await page.waitForFunction(() => Number(document.querySelectorAll('.project-picker-frame')[1].style.flexGrow) > 3.79);
+      assert.ok((await pharmacy.boundingBox()).width > before * 1.7);
+      assert.equal(await pharmacy.getAttribute('aria-pressed'), 'false', 'Hover previews, but does not commit the selection');
+      assert.equal(await link.getAttribute('href'), '/projects/pharmacy/');
+      await page.keyboard.press('Escape');
+      assert.equal(await link.getAttribute('href'), '/projects/ruikang/');
+      await picker.getByRole('button', {name: '睿抗智能侦察车'}).focus();
+      await page.keyboard.press('Tab');
+      assert.equal(await pharmacy.evaluate(el => el === document.activeElement), true);
+      assert.equal(await link.getAttribute('href'), '/projects/pharmacy/');
+      await page.keyboard.press('Space');
+      assert.equal(await pharmacy.getAttribute('aria-pressed'), 'true');
+      await page.mouse.move(0, 0);
+      await page.locator('[data-theme-toggle]').click();
+      await stableDarkTheme(page);
+      await noOverflow(page, 'Desktop project chooser in dark');
+      await page.screenshot({path: path.join(qa, 'desktop-projects-dark.png')});
+      await frames.last().focus();
+      await page.keyboard.press('Tab');
+      assert.equal(await link.evaluate(el => el === document.activeElement), true);
+      assert.equal(await link.getAttribute('href'), '/projects/pharmacy/');
+      await page.keyboard.press('Enter');
+      await page.waitForURL('**/projects/pharmacy/');
+      return {hoverWidthBefore: before, keyboardSelection: true};
+    }));
+    await group('Bencho project chooser works by tap, reduces motion, and leaves a no-JS project index', async () => {
+      const touch = await withPage({width: 390, height: 844}, true, async page => {
+        await visit(page, '/projects/');
+        const choice = page.locator('.project-picker-frame').nth(2);
+        const link = page.locator('[data-picker-link]');
+        assert.ok((await choice.boundingBox()).width >= 44, 'Compact nonactive cover is a comfortable tap target');
+        await choice.tap();
+        assert.equal(await choice.getAttribute('aria-pressed'), 'true');
+        assert.equal(await choice.evaluate(el => Number(el.style.flexGrow)), 3.808);
+        assert.match(await page.locator('[data-picker-title]').innerText(), /智慧农业/);
+        assert.equal(await link.getAttribute('href'), '/projects/yolov5/');
+        await page.locator('[data-theme-toggle]').tap();
+        await stableDarkTheme(page);
+        await noOverflow(page, 'Mobile project chooser in dark');
+        await page.screenshot({path: path.join(qa, 'mobile-projects-dark.png')});
+        await link.tap();
+        await page.waitForURL('**/projects/yolov5/');
+        return true;
+      });
+      const fallback = await withPage({width: 320, height: 800}, false, async page => {
+        await visit(page, '/projects/');
+        assert.equal(await page.locator('.project-picker').isVisible(), false);
+        assert.equal(await page.locator('.project-list-item .project-cover:visible').count(), 4);
+        await noOverflow(page, 'No-JS project index');
+        await visit(page, '/archives/');
+        assert.ok(await page.locator('#result-count').isVisible());
+        assert.equal(await page.locator('.archive-count-visual').isVisible(), false);
+        await noOverflow(page, 'No-JS archive');
+        return true;
+      });
+      return {touch, fallback};
+    });
+    await group('Bencho Rolling Counter rolls actual filter results, and rapid changes settle on the latest count', () => withPage({width: 1440, height: 1000}, true, async page => {
+      await page.emulateMedia({reducedMotion: 'no-preference'});
+      await visit(page, '/archives/');
+      const read = async () => page.locator('#result-count').innerText();
+      const all = await read();
+      const rolling = page.locator('.archive-count-visual');
+      assert.equal(await rolling.getAttribute('aria-hidden'), 'true');
+      const category = page.getByRole('button', {name: '成长记录', exact: true});
+      const reset = page.getByRole('button', {name: '全部', exact: true});
+      await category.click();
+      const filtered = await page.locator('[data-note]:visible').count();
+      assert.equal(await read(), `${filtered} 篇记录`);
+      await page.waitForFunction(() => /translateY\(-[\d]+\.[\d]+em\)/.test(document.querySelector('.archive-digit-strip').style.transform));
+      await reset.click();
+      await category.click();
+      await reset.click();
+      await page.waitForFunction(total => {
+        const places = total.match(/^\d+/)[0].split('');
+        const strips = [...document.querySelectorAll('.archive-digit-strip')];
+        return strips.length === places.length && strips.every((strip, i) => strip.style.transform === `translateY(${-Number(places[i])}em)`);
+      }, all);
+      assert.equal(await read(), all);
+      return {all, filtered};
+    }));
     await group('Four project covers decode; three renewed images match detail Open Graph images', () => withPage({width: 1440, height: 1000}, true, async page => {
       await visit(page, '/projects/');
       assert.equal(await page.locator('.project-list-item').count(), 4);

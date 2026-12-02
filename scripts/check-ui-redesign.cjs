@@ -107,7 +107,12 @@ function checkUiRedesign() {
     const body = main(home);
     for (const word of ['江南', '长江大学', '计算机科学与技术', '大三', 'ROS', 'AI']) contains(body, word, 'Homepage identity');
     contains(body, homeData.identity.find(item => item.code === 'ROLE').value, 'Homepage responsibility');
-    for (const word of ['团队', '一等奖', '94']) contains(body, word, 'Homepage team result');
+    const results = elements(body, 'section').find(item => hasClass(item.attrs, 'result-strip')).inner;
+    contains(results, '团队参赛成果', 'Homepage team attribution');
+    contains(results, '睿抗 · 全国总决赛一等奖', 'Homepage RAICOM result');
+    assert.doesNotMatch(text(results), /94\s*分/, 'Homepage results must not promote the RAICOM score');
+    const ticket = elements(body, 'span').find(item => hasClass(item.attrs, 'result-ticket'));
+    assert.equal(text(ticket.inner).trim(), '全国总决赛一等奖');
     for (const href of ['/projects/', '/about/', '/archives/']) assert.ok(linkedPaths(body).includes(href), `Homepage entry missing: ${href}`);
   });
 
@@ -233,6 +238,15 @@ function checkUiRedesign() {
     assert.match(projects.find(p => p.id === 'pharmacy').result, /智慧药房三等奖/, 'Pharmacy award must not be upgraded');
     assert.match(projects.find(p => p.id === 'yolov5').result, /智慧农业一等奖/, 'Agriculture award must remain first prize');
     for (const award of achievements) for (const key of ['event', 'project', 'result']) contains(main(about), award[key], `About ${award.id}`);
+    const ruikang = '/projects/ruikang/';
+    const award = elements(main(about), 'div').filter(item => hasClass(item.attrs, 'award')).find(item => text(item.inner).includes('睿抗智能侦察车'));
+    const listing = elements(main(projectIndex), 'article').find(item => item.attrs.id === 'project-ruikang');
+    const summary = elements(main(page(ruikang)), 'section').find(item => hasClass(item.attrs, 'project-brief'));
+    const outcome = elements(main(page(ruikang)), 'section').find(item => item.attrs.id === 'outcome');
+    for (const item of [award, listing, summary, outcome]) {
+      contains(item.inner, '全国总决赛一等奖', 'Public RAICOM award summary');
+      assert.doesNotMatch(text(item.inner), /94\s*分/, 'Keep the score in the original writing, not the award summary');
+    }
     contains(main(about), '团队', 'Awards remain team results');
   });
 

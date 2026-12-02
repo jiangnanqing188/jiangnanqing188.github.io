@@ -1,0 +1,25 @@
+/* Wide project covers share one opening, like a strip of contact prints. */
+.project-picker { margin: 0 0 28px; padding: 0 0 14px; border-bottom: 1px solid var(--lab-rule); }
+.project-picker-head, .project-picker-caption { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 20px; }
+.project-picker-head { margin-bottom: 10px; }
+.project-picker-head h2 { margin: 0; font-size: 19px; }
+.project-picker-head > span, .project-picker-caption small { color: var(--lab-muted); font-size: 12px; }
+.project-picker-strip { display: flex; min-width: 0; height: clamp(150px, 19vw, 224px); gap: 6px; }
+.project-picker-frame { position: relative; min-width: 0; flex: 1 1 0; isolation: isolate; overflow: clip; border: 0; border-radius: 5px; padding: 0; background: var(--lab-inset); cursor: pointer; touch-action: pan-y; }
+.project-picker-frame:focus-visible { z-index: 1; outline-offset: 2px; }
+.project-picker-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.project-picker-frame > span { position: absolute; bottom: 8px; left: 8px; border-radius: 2px; padding: 3px 6px; background: rgb(var(--lab-scrim) / .88); color: var(--lab-on-photo); font: 600 11px/1.2 var(--lab-mono); }
+.project-picker-frame[data-preview] > span { background: var(--lab-paper); color: var(--lab-ink); }
+.project-picker-caption { align-items: start; min-height: 65px; margin-top: 8px; }
+.project-picker-caption strong { display: block; font: 700 clamp(17px, 2vw, 22px)/1.4 var(--lab-display); color: var(--lab-blue); }
+.project-picker-caption .text-link { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-top: 0; font-size: 14px; white-space: nowrap; }
+.project-picker-caption .field-icon { width: 14px; height: 14px; }
+@media (max-width: 760px) {
+  .project-picker { margin-bottom: 22px; padding-bottom: 9px; }
+  .project-picker-head h2 { font-size: 17px; }
+  .project-picker-head > span, .project-picker-caption small { font-size: 11px; }
+  .project-picker-strip { height: clamp(108px, 35vw, 185px); gap: 4px; }
+  .project-picker-frame { min-width: 44px; }
+  .project-picker-frame > span { left: 4px; bottom: 4px; padding-inline: 4px; font-size: 10px; }
+  .project-picker-caption .text-link { font-size: 12px; }
+}

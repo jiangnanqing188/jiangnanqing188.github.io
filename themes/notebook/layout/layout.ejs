@@ -19,6 +19,13 @@
   <link rel="stylesheet" href="<%- notebook_versioned_asset('/css/about-deck.css') %>">
   <script src="<%- notebook_about_deck_script() %>" defer></script>
   <% } %>
+  <% if (page.path === 'projects/index.html') { %>
+  <link rel="stylesheet" href="<%- notebook_versioned_asset('/css/project-picker.css') %>">
+  <script src="<%- notebook_versioned_asset('/js/project-picker.js') %>" defer></script>
+  <% } %>
+  <% if (!page.__post && (page.archive || page.category || page.tag || page.current > 1)) { %>
+  <script src="<%- notebook_versioned_asset('/js/archive-counter.js') %>" defer></script>
+  <% } %>
   <% if (notebook_active(page) === '小记') { %>
   <link rel="stylesheet" href="<%- notebook_versioned_asset('/css/daily.css') %>">
   <script src="<%- notebook_versioned_asset('/js/daily.js') %>" defer></script>
