@@ -222,7 +222,15 @@ function postCard(p, base = '', filter = false) {
   if (page.__post) return renderArticle(normalize(page));
   if (page.notebook_project) return renderProject(page.notebook_project);
   if (page.path === 'projects/index.html') return renderProjects();
-  if (page.path === 'about/index.html') return page.content.replace(/<div id="notebook-awards">\s*<\/div>/, awards()).replace(/<span data-field-icon="([a-z]+)"><\/span>/g, (_, name) => icon(name));
+  if (page.path === 'about/index.html') {
+    const fieldDeck = `<section class="field-deck" id="field-deck" aria-labelledby="field-deck-title">
+      <header class="field-deck-intro"><h2 id="field-deck-title">从项目认识我<span>。</span></h2><p>从导航到视觉，翻一翻我的项目手记。</p></header>
+      <div id="about-card-swap"><ul class="field-deck-fallback">${projects.map(project => `<li><a href="${projectUrl(project)}" data-cover="${esc(projectCover(project))}" data-role="${esc(project.role)}" data-alt="${esc(projectAlt(project))}">${esc(project.title)}</a></li>`).join('')}</ul></div>
+      <a class="text-link field-deck-all" href="/projects/">查看全部项目 ${icon('arrow')}</a>
+    </section>`;
+    return page.content.replace(/<div id="notebook-field-deck">\s*<\/div>/, () => fieldDeck)
+      .replace(/<div id="notebook-awards">\s*<\/div>/, awards()).replace(/<span data-field-icon="([a-z]+)"><\/span>/g, (_, name) => icon(name));
+  }
   if (page.path === 'downloads/index.html') return this.notebook_resources(this.site.posts);
   if (page.type === 'tags' || page.type === 'categories') {
     const items = array(this.site[page.type]);

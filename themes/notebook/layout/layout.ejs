@@ -15,6 +15,10 @@
   <script src="<%- notebook_versioned_asset('/js/notebook.js') %>" defer></script>
   <script src="<%- notebook_versioned_asset('/js/pet.js') %>" defer></script>
   <script src="/js/giscus-manager.js" defer></script>
+  <% if (page.path === 'about/index.html') { %>
+  <link rel="stylesheet" href="<%- notebook_versioned_asset('/css/about-deck.css') %>">
+  <script src="<%- notebook_about_deck_script() %>" defer></script>
+  <% } %>
   <% if (notebook_active(page) === '小记') { %>
   <link rel="stylesheet" href="<%- notebook_versioned_asset('/css/daily.css') %>">
   <script src="<%- notebook_versioned_asset('/js/daily.js') %>" defer></script>

@@ -175,6 +175,14 @@ function checkUiRedesign() {
       const html = fs.readFileSync(file, 'utf8');
       if (!html.includes(blueprint)) continue;
       const relative = path.relative(output, file).split(path.sep).join('/');
+      if (relative === 'about/index.html') {
+        // The interactive project deck may reuse the approved cover locally, not as About SEO art.
+        const deck = elements(main(html), 'section').find(item => item.attrs.id === 'field-deck');
+        assert.ok(deck);
+        assert.equal(tags(deck.inner, 'a').filter(a => a.href === '/projects/ruikang/' && a['data-cover'] === blueprint && /概念插画/.test(a['data-alt'])).length, 1);
+        assert.equal(html.split(blueprint).length, 2, 'Blueprint is exclusive to the relevant deck card on About');
+        continue;
+      }
       assert.ok(['index.html', 'projects/index.html', 'projects/ruikang/index.html'].includes(relative), `${relative}: blueprint leaked outside project exhibition`);
       assert.ok(tags(html, 'meta').some(a => a.property === 'og:image' && new URL(a.content).pathname === blueprint), `${relative}: project exhibition and share image must now use the same paper blueprint`);
     }

@@ -408,6 +408,92 @@ async function main() {
     for (const [label, viewport] of [['desktop', {width: 1440, height: 1000}], ['mobile', {width: 390, height: 844}]]) {
       await group(`${label}: real ${DURATION}-second native video plays, pauses, seeks and closes`, () => withPage(viewport, true, page => playback(page, true, label)));
     }
+    await group('Bencho project deck: clicking, actual drag and keyboard arrows update the real links', () => withPage({width: 1440, height: 1000}, true, async page => {
+      await page.emulateMedia({reducedMotion: 'no-preference'});
+      await visit(page, '/about/');
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      const deck = page.locator('#field-deck');
+      const front = deck.locator('.csw-card[data-front]');
+      const open = deck.locator('.field-deck-open');
+      const state = (href) => page.waitForFunction(href => document.querySelector('.field-deck-open')?.getAttribute('href') === href, href);
+      await state('/projects/ruikang/');
+      assert.equal(await front.evaluate(card => getComputedStyle(card).transitionDuration), '0.6s');
+      await front.click();
+      await state('/projects/pharmacy/');
+      await front.evaluate(card => Promise.all(card.getAnimations().map(animation => animation.finished)));
+      const rect = await front.boundingBox();
+      await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      await page.mouse.down();
+      const start = await front.evaluate(card => card.style.transform);
+      await page.mouse.move(rect.x + rect.width / 2 + 92, rect.y + rect.height / 2 + 12, {steps: 6});
+      const dragged = await front.evaluate(card => card.style.transform);
+      await page.mouse.up();
+      assert.notEqual(dragged, start, 'Front card must follow the pointer before changing projects');
+      await state('/projects/yolov5/');
+      const next = deck.getByRole('button', {name: '下一张项目卡', exact: true});
+      await next.focus();
+      await page.keyboard.press('Enter');
+      await state('/projects/iscc/');
+      assert.ok(await next.evaluate(el => el === document.activeElement));
+      await next.press('Space');
+      await state('/projects/ruikang/');
+      await deck.getByRole('button', {name: '上一张项目卡'}).click();
+      await state('/projects/iscc/');
+      await page.emulateMedia({reducedMotion: 'reduce'});
+      assert.equal(await front.evaluate(card => getComputedStyle(card).transitionDuration), '0s');
+      await noOverflow(page, 'About during normal and reduced-motion interaction');
+      await open.click();
+      await page.waitForURL('**/projects/iscc/');
+      assert.deepEqual(errors, []);
+      return {pointerDrag: dragged, keyboard: true, reducedMotion: true};
+    }));
+    await group('Bencho project deck: touch swipe changes card, vertical gesture scrolls, 320px no-JS keeps all links', async () => {
+      const touch = await withPage({width: 390, height: 844}, true, async page => {
+        await visit(page, '/about/');
+        await page.locator('.about-hero-actions .button').tap();
+        const deck = page.locator('#field-deck');
+        const front = deck.locator('.csw-card[data-front]');
+        const href = () => deck.locator('.field-deck-open').getAttribute('href');
+        await front.scrollIntoViewIfNeeded();
+        const cdp = await page.context().newCDPSession(page);
+        async function swipe(dx, dy) {
+          const rect = await front.boundingBox();
+          const x = Math.round(rect.x + rect.width / 2), y = Math.round(rect.y + rect.height / 2);
+          await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]});
+          for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: Math.round(x + dx * i / 8), y: Math.round(y + dy * i / 8)}]});
+          await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+        }
+        await swipe(92, -4);
+        assert.equal(await href(), '/projects/pharmacy/');
+        const y = await page.evaluate(() => scrollY);
+        await swipe(0, -110);
+        await page.waitForFunction(y => scrollY > y + 25, y);
+        assert.equal(await href(), '/projects/pharmacy/');
+        await noOverflow(page, 'About touch viewport');
+        await visit(page, '/about/');
+        await page.locator('[data-theme-toggle]').click();
+        await stableDarkTheme(page);
+        await page.locator('.about-hero-actions .button').click();
+        await page.screenshot({path: path.join(qa, 'mobile-about-deck-dark.png')});
+        await page.locator('[data-theme-toggle]').click();
+        await front.scrollIntoViewIfNeeded();
+        await page.screenshot({path: path.join(qa, 'mobile-about-deck-light.png')});
+        return {horizontal: true, verticalScroll: true};
+      });
+      const fallback = await withPage({width: 320, height: 800}, false, async page => {
+        await visit(page, '/about/');
+        const links = page.locator('.field-deck-fallback a');
+        assert.equal(await links.count(), Object.keys(projectImages).length);
+        for (const link of await links.all()) {
+          assert.ok(await link.isVisible());
+          assert.equal((await page.request.get(base + await link.getAttribute('href'))).status(), 200);
+        }
+        await noOverflow(page, '320px without JS');
+        return true;
+      });
+      return {touch, fallback};
+    });
     await group('No application JavaScript: native details and real video play / pause / static return remain usable', () => withPage({width: 1440, height: 1000}, false, page => playback(page, false, 'desktop-no-js')));
     await group('Four project covers decode; three renewed images match detail Open Graph images', () => withPage({width: 1440, height: 1000}, true, async page => {
       await visit(page, '/projects/');
