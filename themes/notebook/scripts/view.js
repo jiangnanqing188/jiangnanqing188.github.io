@@ -26,6 +26,9 @@ const icon = name => {
     route: '<circle cx="5" cy="19" r="3"/><circle cx="12" cy="5" r="3"/><circle cx="20" cy="15" r="3"/><path d="m6 16 5-8m4-1 4 5M8 19h9"/>',
     box: '<path d="m2 7 10-5 10 5v12l-10 4-10-4Zm0 0 10 5 10-5M12 12v11M7 4l10 5"/>',
     robot: '<rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 7V3m-10 8v5m20-5v5M8 20v3m8-3v3"/><circle cx="8" cy="12" r="1"/><circle cx="16" cy="12" r="1"/><path d="M9 16h6"/>',
+    search: '<circle cx="10" cy="10" r="6"/><path d="m14.5 14.5 5 5"/>',
+    arrow: '<path d="M6 18 18 6M8 6h10v10"/>',
+    check: '<rect x="9" y="9" width="6" height="6"/><path d="m5 12 4 4L19 6"/>',
     play: '<path d="m7 3 15 9-15 9Z" fill="currentColor" stroke-linejoin="round"/>'
   };
   return `<svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.file}</svg>`;
@@ -48,6 +51,26 @@ const projectUrl = project => `/projects/${project.id}/`;
 // Home alone uses a dedicated wide blueprint for its compact leading-project row.
 const projectCover = project => project.id === 'ruikang' ? '/img/workshop/ruikang-blueprint.webp' : asset(project.cover);
 const projectAlt = project => `${project.title}封面${project.id === 'ruikang' || concept(project.cover) ? '，AI 概念插画，非比赛现场照片' : ''}`;
+// Action node, Label input and Magnetic select on Bencho are interaction references;
+// these renderers keep the original data, link destinations and native controls.
+const projectCoverLink = (project, {wide = false, lazy = true, label}) => `
+  <a class="project-cover" href="${projectUrl(project)}">
+    <img src="${wide ? '/img/fieldnotes/project-banner-ac71989ce5.webp' : projectCover(project)}" alt="${esc(projectAlt(project))}" width="${wide ? 2172 : 1200}" height="${wide ? 724 : 675}"${lazy ? ' loading="lazy"' : ''}>
+    <span class="image-tag">${esc(label)}</span>
+    <span class="project-cover-tab" aria-hidden="true">${icon('arrow')}</span>
+  </a>`;
+const archiveControls = categories => `
+  <section class="archive-controls" aria-label="查找文章">
+    <div class="search-box">
+      ${icon('search')}
+      <input type="search" id="search" placeholder="例如：ROS、YOLOv5" autocomplete="off" enterkeyhint="search">
+      <label for="search">搜索标题、标签或正文</label>
+      <kbd aria-hidden="true">/</kbd>
+    </div>
+    <div class="filter-label"><span>分类筛选</span><span class="eyebrow">CATEGORIES</span></div>
+    <div class="filter-bar" role="group" aria-label="文章分类">${['全部',...categories].map((category,index) =>
+      `<button type="button" data-filter="${esc(category)}" aria-pressed="${index===0}">${icon('check')}${esc(category)}</button>`).join('')}</div>
+  </section>`;
 const active = page => page.__post || page.archive || page.category || page.tag || String(page.path).startsWith('archives/') ? '文章' : String(page.path).startsWith('projects/') ? '项目' : String(page.path).startsWith('daily/') ? '小记' : String(page.path).startsWith('about/') ? '关于' : page.path === 'index.html' ? '首页' : '';
 const normalize = post => ({source: post, title: post.title, description: post.description || String(post.content || '').replace(/<[^>]*>/g,'').slice(0,130), cover: asset(post.cover), project_id: post.project_id, id: post.log_id || '', url: '/' + post.path.replace(/index\.html$/, ''), content: post.content || '', date: post.date.format('YYYY-MM-DD'), tags: names(post.tags), category: names(post.categories)[0] || '记录'});
 
@@ -129,7 +152,7 @@ function postCard(p, base = '', filter = false) {
 </section>
 <section class="selected-projects" aria-labelledby="selected-title">
   <div class="section-title"><div><span class="eyebrow">SELECTED PROJECTS</span><h2 id="selected-title">从赛场，带回来的东西。</h2></div><a class="text-link" href="/projects/">全部项目 ↗</a></div>
-  <div class="selected-project-grid">${projects.slice(0,3).map((p,i)=>`<article class="selected-project${i===0?' selected-project-lead':''}"><a class="project-cover" href="${projectUrl(p)}"><img src="${i===0?'/img/fieldnotes/project-banner-ac71989ce5.webp':projectCover(p)}" alt="${esc(projectAlt(p))}" width="${i===0?2172:1200}" height="${i===0?724:675}" loading="lazy"><span class="image-tag">${esc(p.code)} · 概念插画</span></a><div class="selected-project-copy"><div class="project-lead-heading"><h3><a href="${projectUrl(p)}">${esc(p.title)}</a></h3>${i===0?`<span class="result-ticket">团队一等奖 / 94 分</span>`:''}</div><p>${esc(p.summary)}</p><div class="role-line">${icon('user')}<span>本人角色</span>${esc(p.role)}</div><a class="text-link" href="${projectUrl(p)}">项目档案 ↗</a>${i===0&&featured?`<a class="text-link" href="${postUrl(featured)}">阅读复盘 →</a>`:''}</div></article>`).join('')}</div>
+  <div class="selected-project-grid">${projects.slice(0,3).map((p,i)=>`<article class="selected-project${i===0?' selected-project-lead':''}">${projectCoverLink(p,{wide:i===0,label:`${p.code} · 概念插画`})}<div class="selected-project-copy"><div class="project-lead-heading"><h3><a href="${projectUrl(p)}">${esc(p.title)}</a></h3>${i===0?`<span class="result-ticket">团队一等奖 / 94 分</span>`:''}</div><p>${esc(p.summary)}</p><div class="role-line">${icon('user')}<span>本人角色</span>${esc(p.role)}</div><a class="text-link" href="${projectUrl(p)}">项目档案 ↗</a>${i===0&&featured?`<a class="text-link" href="${postUrl(featured)}">阅读复盘 →</a>`:''}</div></article>`).join('')}</div>
 </section>
 <div class="home-layout"><div class="home-main">
   <section class="home-featured"><div class="section-title"><div><span class="eyebrow">FEATURED NOTE</span><h2>值得展开的一次复盘</h2></div><span class="section-index">01</span></div><article class="feature-note"><a class="cover" href="${postUrl(featured)}"><img src="${asset(featured.cover)}" width="1200" height="675" alt="${esc(featured.title)}封面，AI 概念插画" loading="lazy"></a><div class="feature-copy"><div class="feature-meta"><span class="category">${esc(featured.category)}</span><time datetime="${featured.date}">${featured.date.replaceAll('-','.')}</time></div><h2><a href="${postUrl(featured)}">${esc(featured.title)}</a></h2><p>${esc(featured.description)}</p><a class="text-link" href="${postUrl(featured)}">进入完整复盘 ↗</a></div></article></section>
@@ -137,7 +160,7 @@ function postCard(p, base = '', filter = false) {
 </div><aside class="home-aside">${readingRoute()}<section class="aside-note"><span class="eyebrow">ABOUT THE NOTEBOOK</span><p>做选择，<br>也留下依据。</p><a class="text-link" href="/about/">关于我与联系方式 ↗</a></section></aside></div>`;
 
   const renderProjects = () => `${heading('PROJECT FILES / 01—04','项目档案','从能跑起来，到知道为什么能跑。这里记录项目结果，也记录我的职责、失败的尝试和最后的取舍。')}
-<div class="project-index">${projects.map((p,i)=>`<article class="project-list-item" id="project-${esc(p.id)}"><a class="project-cover" href="${projectUrl(p)}"><img src="${projectCover(p)}" alt="${esc(projectAlt(p))}" width="1200" height="675" ${i?'loading="lazy"':''}><span class="image-tag">概念插画 · 非现场照片</span></a><div class="project-list-copy"><div class="item-meta"><span class="project-number">${String(i+1).padStart(2,'0')}</span><span class="eyebrow">${esc(p.code)}</span></div><h2><a href="${projectUrl(p)}">${esc(p.title)}</a></h2><p class="project-list-result"><span>团队结果</span>${esc(p.result)}</p><p>${esc(p.summary)}</p><dl class="project-list-facts"><div><dt>时间</dt><dd>${esc(p.period)}</dd></div><div><dt>团队</dt><dd>${esc(p.team)}</dd></div><div><dt>本人角色</dt><dd>${esc(p.role)}</dd></div></dl><div class="tags">${p.stack.map(tag).join('')}</div><a class="text-link" href="${projectUrl(p)}">查看项目档案 ↗</a></div></article>`).join('')}</div>
+<div class="project-index">${projects.map((p,i)=>`<article class="project-list-item" id="project-${esc(p.id)}">${projectCoverLink(p,{lazy:i!==0,label:'概念插画 · 非现场照片'})}<div class="project-list-copy"><div class="item-meta"><span class="project-number">${String(i+1).padStart(2,'0')}</span><span class="eyebrow">${esc(p.code)}</span></div><h2><a href="${projectUrl(p)}">${esc(p.title)}</a></h2><p class="project-list-result"><span>团队结果</span>${esc(p.result)}</p><p>${esc(p.summary)}</p><dl class="project-list-facts"><div><dt>时间</dt><dd>${esc(p.period)}</dd></div><div><dt>团队</dt><dd>${esc(p.team)}</dd></div><div><dt>本人角色</dt><dd>${esc(p.role)}</dd></div></dl><div class="tags">${p.stack.map(tag).join('')}</div><a class="text-link" href="${projectUrl(p)}">查看项目档案 ↗</a></div></article>`).join('')}</div>
 <section class="archive-guide"><h2>如何阅读这些档案？</h2><div><p>项目职责 <span>→</span> 技术记录 <span>→</span> 证据与边界</p><small>奖项均为团队结果，个人职责在各档案中单独说明。封面为概念插画，不作为比赛证据。</small></div></section>`;
 
   const renderProject = p => {
@@ -169,7 +192,7 @@ function postCard(p, base = '', filter = false) {
     const listing = page.path === 'archives/index.html' ? posts : array(page.posts).map(normalize);
     const archiveTitle = page.tag ? `标签：${page.tag}` : page.category ? `分类：${page.category}` : page.year ? `${page.year}${page.month ? ` / ${page.month}` : ''} 的记录` : '技术手记';
     const archiveDescription = page.tag || page.category || page.year ? '沿着一个主题，继续阅读相关的记录。' : '车不动的时候，故事才刚开始。写下问题如何出现、判断如何形成，以及最后为什么这样选择。';
-    return `${heading('FIELD NOTES / 写下过程', archiveTitle, archiveDescription)}<div class="archive-layout"><section class="archive-main"><section class="archive-controls" aria-label="查找文章"><label class="search-box" for="search"><span aria-hidden="true">⌕</span><input type="search" id="search" aria-label="搜索标题、标签或正文" placeholder="搜索标题、标签或正文…" autocomplete="off"><kbd>/</kbd></label><div class="filter-label"><span>分类筛选</span><span class="eyebrow">CATEGORIES</span></div><div class="filter-bar" role="group" aria-label="文章分类">${['全部',...categories].map((c,i)=>`<button type="button" data-filter="${esc(c)}" aria-pressed="${i===0}">${esc(c)}</button>`).join('')}</div></section><div class="archive-caption"><span id="result-count" role="status" aria-live="polite">${listing.length} 篇记录</span><span>按发布时间 · 新 → 旧</span></div><div class="post-grid archive-list">${listing.map(p=>postCard(p,'',true)).join('')}</div><section class="empty-state" id="empty-state" hidden><span class="empty-glyph" aria-hidden="true">⌕</span><h2>没有找到相关手记。</h2><p>换个关键词，或者重新查看当前列表。</p><button type="button" class="button" data-reset-search>重置筛选 ↻</button><a class="text-link" href="/archives/">查看全部文章 →</a></section></section><aside class="home-aside">${readingRoute()}<section class="sidebar-card topic-card"><span class="eyebrow">PROJECT FILES</span><h2>按项目找记录</h2><div class="project-topic-links">${projects.map(p=>`<a href="${projectUrl(p)}">${esc(p.title)} <span>→</span></a>`).join('')}</div><a class="text-link" href="/projects/">返回项目档案 ↗</a></section></aside></div>${page.total > 1 ? `<nav class="pagination" aria-label="文章分页">${this.paginator({prev_text:'← 上一页',next_text:'下一页 →'})}</nav>` : ''}`;
+    return `${heading('FIELD NOTES / 写下过程', archiveTitle, archiveDescription)}<div class="archive-layout"><section class="archive-main">${archiveControls(categories)}<div class="archive-caption"><span id="result-count" role="status" aria-live="polite">${listing.length} 篇记录</span><span>按发布时间 · 新 → 旧</span></div><div class="post-grid archive-list">${listing.map(p=>postCard(p,'',true)).join('')}</div><section class="empty-state" id="empty-state" hidden><span class="empty-glyph" aria-hidden="true">⌕</span><h2>没有找到相关手记。</h2><p>换个关键词，或者重新查看当前列表。</p><button type="button" class="button" data-reset-search>重置筛选 ↻</button><a class="text-link" href="/archives/">查看全部文章 →</a></section></section><aside class="home-aside">${readingRoute()}<section class="sidebar-card topic-card"><span class="eyebrow">PROJECT FILES</span><h2>按项目找记录</h2><div class="project-topic-links">${projects.map(p=>`<a href="${projectUrl(p)}">${esc(p.title)} <span>→</span></a>`).join('')}</div><a class="text-link" href="/projects/">返回项目档案 ↗</a></section></aside></div>${page.total > 1 ? `<nav class="pagination" aria-label="文章分页">${this.paginator({prev_text:'← 上一页',next_text:'下一页 →'})}</nav>` : ''}`;
   };
   const renderArticle = p => {
     const headings = [];

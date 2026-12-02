@@ -142,21 +142,39 @@ if (sections.length) {
   updateToc();
 }
 
-// Keep code readable and comments tied to the existing article pathname.
+// A small checklist-style confirmation; the source code stays selectable.
 for (const figure of document.querySelectorAll('.prose figure.highlight')) {
+  const code = figure.querySelector('.code pre') || figure.querySelector('pre');
   const button = document.createElement('button');
   button.className = 'code-copy';
   button.type = 'button';
-  button.textContent = '复制';
   button.setAttribute('aria-label', '复制这段代码');
+  button.innerHTML = `<svg class="copy-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5V4H4v12h1"/></svg>
+    <svg class="copy-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>复制</span>`;
+  const label = button.querySelector('span');
+  const status = document.createElement('span');
+  status.className = 'copy-status';
+  status.setAttribute('role', 'status');
+  let resetTimer;
   button.addEventListener('click', async () => {
+    clearTimeout(resetTimer);
     try {
-      await navigator.clipboard.writeText(figure.querySelector('.code pre')?.textContent || figure.querySelector('pre').textContent);
-      button.textContent = '已复制';
-    } catch { button.textContent = '请选中复制'; }
-    setTimeout(() => { button.textContent = '复制'; }, 2000);
+      await navigator.clipboard.writeText(code.textContent);
+      button.dataset.state = 'copied';
+      label.textContent = '已复制';
+      status.textContent = '代码已复制';
+    } catch {
+      delete button.dataset.state;
+      label.textContent = '请手动复制';
+      status.textContent = '无法访问剪贴板，请选中代码后手动复制';
+    }
+    resetTimer = setTimeout(() => {
+      delete button.dataset.state;
+      label.textContent = '复制';
+      status.textContent = '';
+    }, 2000);
   });
-  figure.prepend(button);
+  figure.prepend(button, status);
 }
 const commentButton = document.querySelector('#load-comments');
 if (commentButton) commentButton.addEventListener('click', () => {

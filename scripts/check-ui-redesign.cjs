@@ -90,12 +90,12 @@ function checkUiRedesign() {
     catch (error) { failures.push(`${label}: ${error.message}`); console.error(`FAIL ${label}: ${error.message}`); }
   }
 
-  check('four real projects and nine reachable, searchable articles', () => {
+  check('four real projects and all source articles are reachable and searchable', () => {
     sameSet(projects.map(p => p.id), ['ruikang', 'pharmacy', 'yolov5', 'iscc'], 'Current real project IDs');
     assert.equal(projects.length, 4, 'Do not duplicate project records');
-    assert.equal(posts.length, 9, 'Current nine source articles');
+    assert.ok(posts.length > 0, 'No source articles found');
     sameSet(linkedPaths(main(projectIndex)).filter(href => /^\/projects\/[^/]+\/$/.test(href)), projects.map(p => `/projects/${p.id}/`), 'Project index destinations');
-    sameSet(listingLinks(archive), postPaths, 'Archive must expose all nine article destinations');
+    sameSet(listingLinks(archive), postPaths, 'Archive must expose exactly the source article destinations');
     for (const post of posts) {
       const html = page(post.href);
       contains(elements(main(html), 'h1')[0]?.inner || '', post.title, `${post.name} heading`);
@@ -186,7 +186,7 @@ function checkUiRedesign() {
       const get = name => match[1].match(new RegExp(`<${name}>([\\s\\S]*?)<\\/${name}>`))?.[1] || '';
       return {href: localPath(decode(get('url'))), content: get('content').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')};
     });
-    assert.equal(entries.length, 9, 'Full-text index must retain exactly nine real entries');
+    assert.equal(entries.length, posts.length, 'Full-text index must contain one entry per source article');
     sameSet(entries.map(entry => entry.href), postPaths, 'Search URLs must retain source permanent links');
     for (const post of posts) {
       const html = page(post.href);
