@@ -99,7 +99,7 @@ async function main() {
     });
     await test('greeting raises and lowers the hand to a true neutral', {saved: placed}, async page => {
       const poses = await trace(page, async () => { await page.locator('.pet-avatar').focus(); await page.keyboard.press('Enter'); }, 3100);
-      assert.deepEqual(poses, [20,21,22,0,1,2,1,3,1,0,22,21,20]);
+      assert.deepEqual(poses, [20,21,22,0,1,2,1,2,1,0,22,21,20]);
       assert.equal((await state(page)).motion, 'idle');
       await page.locator('.pet-menu-toggle').click(); await page.locator('[data-pet-action="read"]').click();
       await page.clock.runFor(850); assert.equal((await state(page)).pose, 5);
@@ -109,24 +109,46 @@ async function main() {
       assert.deepEqual(poses, [20,23,4,24,5,6,5,7,5,24,4,23,20]);
       assert.equal((await state(page)).motion, 'idle');
     });
-    await test('stretch + interrupted gesture has no stale timer', {}, async page => {
+    await test('stretch lowers the arm through the correct poses and can recover into a jump', {}, async page => {
+      const poses = await trace(page, () => action(page, 'stretch'), 3400);
+      assert.deepEqual(poses, [20,25,8,9,27,26,10,26,11,27,21,20]);
       await action(page, 'stretch'); await page.clock.runFor(1600); assert.equal((await state(page)).pose, 10);
-      await action(page, 'jump'); await page.clock.runFor(180); assert.equal((await state(page)).motion, 'jump');
-      await action(page, 'read'); await page.clock.runFor(1500); assert.equal((await state(page)).motion, 'read');
-      await page.clock.runFor(3300); assert.equal((await state(page)).motion, 'idle');
-      assert.equal(await page.locator('.pet-previous').count(), 0);
+      await action(page, 'jump'); assert.equal((await state(page)).motion, 'recovering');
+      await page.clock.runFor(480); assert.equal((await state(page)).motion, 'jump');
+      await page.clock.runFor(300); await action(page, 'read'); assert.equal((await state(page)).motion, 'jump');
+      await page.clock.runFor(650); assert.equal((await state(page)).motion, 'read');
+      await page.clock.runFor(4400); assert.equal((await state(page)).motion, 'idle');
     });
-    await test('jump preparation / airborne / landing / recovery', {}, async page => {
-      await action(page, 'jump'); assert.equal((await state(page)).phase, 'prepare');
-      await page.clock.runFor(170); assert.equal((await state(page)).phase, 'airborne');
-      await page.clock.runFor(360); assert.equal((await state(page)).phase, 'land');
-      await page.clock.runFor(180); assert.equal((await state(page)).phase, 'recover');
-      await page.clock.runFor(300); assert.equal((await state(page)).motion, 'idle');
+    for (const [label, width, height, phone] of [['desktop', 1440, 1000, false], ['mobile', 390, 844, true]]) {
+      await test(`${label}: jump only lifts the crouch pose and lands before standing`, {width, height, phone}, async page => {
+        const lift = () => page.locator('.pet-visual').evaluate(el => {
+          const transform = getComputedStyle(el).transform;
+          return transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).f;
+        });
+        await action(page, 'jump'); assert.equal((await state(page)).phase, 'prepare');
+        await page.clock.runFor(160); assert.equal((await state(page)).pose, 28);
+        assert.ok(Math.abs(await lift()) < 1);
+        await page.clock.runFor(210); assert.equal((await state(page)).phase, 'airborne');
+        assert.equal((await state(page)).pose, 28); assert.ok(await lift() < -12, 'Both feet visibly leave the floor');
+        await page.clock.runFor(100); assert.ok(await lift() < 0, 'Descent is still airborne');
+        await page.clock.runFor(105); assert.equal((await state(page)).phase, 'land');
+        assert.ok(Math.abs(await lift()) < 1, 'Touches the floor before showing the landing pose');
+        await page.clock.runFor(100); assert.equal((await state(page)).phase, 'recover');
+        assert.ok(Math.abs(await lift()) < 1, 'Does not leave the floor again while straightening');
+        await page.clock.runFor(300); assert.equal((await state(page)).motion, 'idle');
+      });
+    }
+    await test('double-click stops the short greeting and queues one jump', {saved: placed}, async page => {
+      const p = await point(page);
+      await page.mouse.dblclick(p.x, p.y);
+      const poses = await trace(page, async () => {}, 1300);
+      assert.deepEqual(poses, [21,23,28,23,20]);
+      assert.equal((await state(page)).motion, 'idle');
     });
     await test('sleep sequence / no automatic walking while asleep', {}, async page => {
       await action(page, 'nap'); assert.equal((await state(page)).pose, 25);
       await page.clock.runFor(600); assert.equal((await state(page)).pose, 16);
-      await page.clock.runFor(1050); assert.equal((await state(page)).pose, 30);
+      await page.clock.runFor(860); assert.equal((await state(page)).pose, 30);
       await page.clock.runFor(1200); assert.equal((await state(page)).motion, 'sleeping');
       await page.clock.runFor(30000); assert.equal((await state(page)).pose, 18);
     });
@@ -143,11 +165,13 @@ async function main() {
       await page.clock.runFor(700); assert.equal((await state(page)).motion, 'wave');
       await page.clock.runFor(3000); assert.equal((await state(page)).motion, 'idle');
     });
-    await test('8-phase distance-synchronised gait and planted stop', {saved: placed, random: .4}, async page => {
+    await test('walking cycles through its stride and brings both feet together before idle', {saved: placed, random: .4}, async page => {
       const before = await state(page);
       const poses = await trace(page, () => action(page, 'stroll'), 6000);
-      for (const frame of [12,32,13,33,14,34,15,35]) assert.ok(poses.includes(frame), `Missing gait phase ${frame}`);
-      assert.deepEqual(poses.slice(-3), [14,23,20]);
+      for (const frame of [12,32,13,33,14,34,35]) assert.ok(poses.includes(frame), `Missing gait phase ${frame}`);
+      assert.ok(!poses.includes(15), 'No high-kick pose in a stroll');
+      assert.deepEqual(poses.slice(0, 3), [20,23,32]);
+      assert.deepEqual(poses.slice(-2), [23,20]);
       const after = await state(page);
       assert.equal(after.motion, 'idle'); assert.ok(Math.abs(after.x - before.x) >= 12);
       const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
@@ -164,7 +188,10 @@ async function main() {
       await action(page, 'stroll'); await page.clock.runFor(7000);
       const times = await page.evaluate(() => window.gaitTimes);
       assert.ok(times.length >= 8, 'Actually exercise a complete small-screen gait');
-      for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] >= 144, 'Small-screen feet must not rush through frames');
+      for (let i = 1; i < times.length; i++) {
+        const hold = times[i] - times[i - 1];
+        assert.ok(hold >= 160 && hold <= 210, `Walk must not rush or slide without a footfall: ${hold}ms`);
+      }
       assert.equal((await state(page)).motion, 'idle');
     });
     await test('greeting stops walking, with no surviving movement frame', {saved: placed}, async page => {
@@ -177,13 +204,24 @@ async function main() {
     await test('interrupted walking plants a foot without flashing neutral first', {saved: placed, random: .4}, async page => {
       await action(page, 'stroll'); await page.clock.runFor(500);
       const before = (await state(page)).pose;
-      const plant = [12,32,13,33].includes(before) ? 12 : 14;
-      const poses = await trace(page, () => page.locator('.pet-avatar').dispatchEvent('click', {detail: 0}), 350);
-      assert.deepEqual(poses, before === plant ? [before,23,20] : [before,plant,23,20]);
+      const p = await point(page);
+      const poses = await trace(page, () => page.mouse.click(p.x, p.y), 250);
+      assert.deepEqual(poses, [before,23,20]);
+    });
+    await test('opening the menu mid-walk plants the feet before the chosen action', {saved: placed, random: .4}, async page => {
+      await action(page, 'stroll'); await page.clock.runFor(500);
+      await page.locator('.pet-menu-toggle').click();
+      assert.equal((await state(page)).pose, 23);
+      await page.locator('[data-pet-action="nap"]').click();
+      assert.equal((await state(page)).motion, 'recovering');
+      const {x} = await state(page);
+      await page.clock.runFor(3300);
+      assert.equal((await state(page)).motion, 'sleeping');
+      assert.equal((await state(page)).x, x);
     });
     await test('interrupted walk preparation keeps both feet down', {saved: placed, random: .4}, async page => {
-      await action(page, 'stroll'); await page.clock.runFor(280);
-      const poses = await trace(page, () => action(page, 'read'), 200);
+      await action(page, 'stroll'); await page.clock.runFor(100);
+      const poses = await trace(page, () => action(page, 'read'), 220);
       assert.deepEqual(poses, [23,20]);
       await page.clock.runFor(200); assert.equal((await state(page)).motion, 'read');
     });
@@ -200,7 +238,7 @@ async function main() {
     });
     await test('wake before walking, not an instantaneous standing swap', {saved: placed}, async page => {
       await action(page, 'nap'); await page.clock.runFor(3000); await action(page, 'stroll');
-      assert.equal((await state(page)).motion, 'waking'); await page.clock.runFor(1450);
+      assert.equal((await state(page)).motion, 'waking'); await page.clock.runFor(940);
       assert.equal((await state(page)).motion, 'walk-start');
     });
     await test('quiet mode cancels motion / static sleeping and waking', {}, async page => {
