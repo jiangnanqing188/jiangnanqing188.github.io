@@ -111,13 +111,28 @@ async function main() {
     });
     await test('stretch lowers the arm through the correct poses and can recover into a jump', {}, async page => {
       const poses = await trace(page, () => action(page, 'stretch'), 3400);
-      assert.deepEqual(poses, [20,25,8,9,27,26,10,26,11,27,21,20]);
+      assert.deepEqual(poses, [20,25,8,9,27,26,10,26,27,21,20]);
       await action(page, 'stretch'); await page.clock.runFor(1600); assert.equal((await state(page)).pose, 10);
       await action(page, 'jump'); assert.equal((await state(page)).motion, 'recovering');
       await page.clock.runFor(480); assert.equal((await state(page)).motion, 'jump');
       await page.clock.runFor(300); await action(page, 'read'); assert.equal((await state(page)).motion, 'jump');
       await page.clock.runFor(650); assert.equal((await state(page)).motion, 'read');
       await page.clock.runFor(4400); assert.equal((await state(page)).motion, 'idle');
+    });
+    await test('stretch keeps its planted foot center through the return', {saved: placed}, async page => {
+      await action(page, 'stretch');
+      const corrected = async (ms, frame, anchor) => {
+        await page.clock.runFor(ms);
+        assert.equal((await state(page)).pose, frame);
+        const shift = parseFloat(await page.locator('.pet-sprite').evaluate(el => getComputedStyle(el).translate));
+        assert.ok(Math.abs(anchor + shift * 3.2 - 167.5) < 1);
+      };
+      await corrected(1130, 27, 134);
+      await corrected(200, 26, 145);
+      await corrected(220, 10, 159);
+      await corrected(650, 26, 145);
+      await corrected(240, 27, 134);
+      await corrected(290, 21, 156);
     });
     for (const [label, width, height, phone] of [['desktop', 1440, 1000, false], ['mobile', 390, 844, true]]) {
       await test(`${label}: planted takeoff, airborne arc, touch-down and recovery`, {width, height, phone}, async page => {

@@ -389,7 +389,7 @@
   const ACTIONS = {
     wave: {steps: [[21, 110, 'prepare'], [22, 120, 'prepare'], [0, 130], [1, 150], [2, 160], [1, 160], [2, 160], [1, 160], [0, 130, 'recover'], [22, 120, 'recover'], [21, 120, 'recover'], [20, 150, 'recover']]},
     read: {steps: [[20, 160, 'prepare'], [23, 220], [4, 180], [24, 260], [5, 800], [6, 400], [5, 700], [7, 420], [5, 220, 'recover'], [24, 240, 'recover'], [4, 200, 'recover'], [23, 200, 'recover'], [20, 250, 'recover']]},
-    stretch: {steps: [[20, 160, 'prepare'], [25, 180], [8, 380], [9, 400], [27, 190], [26, 220], [10, 650], [26, 220, 'recover'], [11, 180, 'recover'], [27, 200, 'recover'], [21, 180, 'recover'], [20, 230, 'recover']],
+    stretch: {steps: [[20, 160, 'prepare'], [25, 180], [8, 380], [9, 400], [27, 190], [26, 220], [10, 650], [26, 240, 'recover'], [27, 290, 'recover'], [21, 180, 'recover'], [20, 230, 'recover']],
       keys: [{transform: 'translateY(-2px) scale(.99, 1.02)'}, {transform: 'translateY(-3px) scale(.99, 1.025)'}]},
     yawn: {steps: [[20, 160, 'prepare'], [25, 200], [8, 650], [9, 450], [8, 260], [25, 200, 'recover'], [21, 180, 'recover'], [20, 220, 'recover']]},
     nod: {steps: [[20, 1100]], keys: [{transform: 'translateY(3px) rotate(1deg)'}, {transform: 'translateY(1px)'}]},
