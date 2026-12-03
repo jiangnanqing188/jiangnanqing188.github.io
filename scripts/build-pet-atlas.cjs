@@ -33,7 +33,8 @@ if (require.main === module) {
     // The jump strip source is already aligned as six 320px cells.
     exec('magick', [path.join(input, 'jump-source.png'), '-quality', '90', '-define', 'webp:alpha-quality=100', '-define', 'webp:method=6', path.join(output, 'jump-contacts.webp')]);
     exec('magick', [path.join(input, 'nap-source.png'), '-quality', '90', '-define', 'webp:alpha-quality=100', '-define', 'webp:method=6', path.join(output, 'nap.webp')]);
-    console.log(`Pet atlas: 44 frames, ${cell}px cells, 4 × 5 + 4 × 4 + 3 × 2 + 2 × 1, quality 90 / alpha 100.`);
+    exec('magick', [path.join(input, 'look-source.png'), '-quality', '90', '-define', 'webp:alpha-quality=100', '-define', 'webp:method=6', path.join(output, 'look.webp')]);
+    console.log(`Pet atlas: 46 frames, ${cell}px cells, quality 90 / alpha 100.`);
   } finally {
     fs.rmSync(temp, {recursive: true, force: true});
   }

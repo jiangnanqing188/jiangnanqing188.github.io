@@ -248,7 +248,17 @@
   let motion = 'idle', pose = REST_POSE, motionToken = 0, motionTimer, motionRaf, bodyAnimation;
   let pendingAction = null;
   const animated = () => !quiet && !reducedMotion.matches;
+  const gestureAtlases = [
+    {name: 'look', ready: false}
+  ];
   const paintPose = (layer, frame) => {
+    if (frame >= 44) {
+      const index = frame - 44;
+      layer.style.backgroundImage = `url('/img/pet/field-notes/${gestureAtlases[Math.floor(index / 2)].name}.webp')`;
+      layer.style.backgroundSize = '200% 100%';
+      layer.style.backgroundPosition = `${index % 2 * 100}% 0`;
+      return;
+    }
     if (frame >= 42) {
       layer.style.backgroundImage = "url('/img/pet/field-notes/nap.webp')";
       layer.style.backgroundSize = '200% 100%';
@@ -398,6 +408,13 @@
   napAtlas.src = '/img/pet/field-notes/nap.webp';
   napAtlas.decode().then(() => { napAtlasReady = true; }, () => {});
 
+  for (const gesture of gestureAtlases) {
+    const atlas = new Image();
+    atlas.fetchPriority = 'low';
+    atlas.src = `/img/pet/field-notes/${gesture.name}.webp`;
+    atlas.decode().then(() => { gesture.ready = true; }, () => {});
+  }
+
   const ACTIONS = {
     wave: {steps: [[21, 110, 'prepare'], [22, 120, 'prepare'], [0, 130], [1, 150], [2, 160], [1, 160], [2, 160], [1, 160], [0, 130, 'recover'], [22, 120, 'recover'], [21, 120, 'recover'], [20, 150, 'recover']]},
     read: {steps: [[20, 160, 'prepare'], [23, 220], [4, 180], [24, 260], [5, 800], [6, 400], [5, 700], [7, 420], [5, 220, 'recover'], [24, 240, 'recover'], [4, 200, 'recover'], [23, 200, 'recover'], [20, 250, 'recover']]},
@@ -407,7 +424,7 @@
     nod: {steps: [[20, 1100]], keys: [{transform: 'translateY(3px) rotate(1deg)'}, {transform: 'translateY(1px)'}]},
     peer: {steps: [[20, 180, 'prepare'], [23, 220], [24, 260], [7, 850], [24, 220], [23, 200], [20, 220, 'recover']],
       keys: [{transform: 'translateX(-2px) rotate(-2deg)'}, {transform: 'translateX(-2px) rotate(-2deg)'}]},
-    'look-around': {steps: [[20, 800], [31, 90], [20, 1120], [31, 90], [20, 800]], keys: [{transform: 'rotate(-2deg)'}, {transform: 'rotate(2deg)'}]},
+    'look-around': {steps: [[20, 90, 'prepare'], [44, 440], [31, 90], [45, 410], [20, 160, 'recover']]},
     shrug: {steps: [[21, 240], [22, 380], [21, 300], [20, 320, 'recover']],
       keys: [{transform: 'rotate(2deg)'}, {transform: 'rotate(-2deg)'}]},
     perk: {steps: [[20, 950]], keys: [{transform: 'translateY(-4px)'}, {transform: 'translateY(-1px)'}]},
@@ -488,7 +505,7 @@
     const action = ACTIONS[name];
     const steps = name === 'jump' && !jumpAtlasReady
       ? action.steps.map(([frame, ...step]) => [frame === 41 ? 20 : frame >= 36 ? 28 : frame, ...step])
-      : action.steps;
+      : name === 'look-around' && !gestureAtlases[0].ready ? [[20, 200], [31, 90], [20, 170]] : action.steps;
     run(name, steps, {keys: action.keys, done: name === 'jump' ? finishPending : undefined});
   };
   const canIdle = () => !hidden && animated() && !document.hidden && !drag && !flight && menu.hidden && motion === 'idle';

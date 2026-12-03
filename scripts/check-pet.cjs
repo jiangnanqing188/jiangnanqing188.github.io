@@ -87,7 +87,7 @@ async function main() {
   try {
     browser = await chromium.launch({headless: true, executablePath: process.env.CHROME_PATH || '/opt/google/chrome/chrome', args: ['--no-sandbox']});
     await test('atlas / alpha / payload', {}, async page => {
-      for (const [name, width, height, limit] of [['actions', 1280, 1600, 650000], ['transitions', 1280, 1280, 500000], ['jump-contacts', 960, 640, 190000], ['nap', 640, 320, 65000]]) {
+      for (const [name, width, height, limit] of [['actions', 1280, 1600, 650000], ['transitions', 1280, 1280, 500000], ['jump-contacts', 960, 640, 190000], ['nap', 640, 320, 65000], ['look', 640, 320, 85000]]) {
         assert.ok(fs.statSync(path.join(root, `img/pet/field-notes/${name}.webp`)).size < limit);
         assert.deepEqual(await page.evaluate(async name => {
           const img = new Image(); img.src = `/img/pet/field-notes/${name}.webp`; await img.decode();
@@ -103,6 +103,22 @@ async function main() {
       assert.equal((await state(page)).motion, 'idle');
       await page.locator('.pet-menu-toggle').click(); await page.locator('[data-pet-action="read"]').click();
       await page.clock.runFor(850); assert.equal((await state(page)).pose, 5);
+    });
+    await test('look-around switches gaze at the blink without rotating the body', {}, async page => {
+      await action(page, 'top'); await page.clock.runFor(180);
+      assert.equal((await state(page)).pose, 44);
+      const turn = () => page.locator('.pet-visual').evaluate(el => el.getAnimations().flatMap(a => a.effect.getKeyframes().map(k => k.transform)).join(' '));
+      assert.doesNotMatch(await turn(), /rotate/);
+      await page.clock.runFor(400);
+      assert.equal((await state(page)).pose, 31);
+      assert.doesNotMatch(await turn(), /rotate/);
+      const poses = await trace(page, async () => {}, 1300);
+      assert.deepEqual(poses, [31,45,20]);
+      assert.equal((await state(page)).motion, 'idle');
+    });
+    await test('missing look atlas still completes the return-to-top reaction', {noAtlas: 'look'}, async page => {
+      assert.deepEqual(await trace(page, () => action(page, 'top'), 850), [20,31,20]);
+      assert.equal((await state(page)).motion, 'idle');
     });
     await test('reading has opening and closing inbetweens', {}, async page => {
       const poses = await trace(page, () => action(page, 'read'), 4600);
