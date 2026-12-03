@@ -5,8 +5,9 @@
   const picker = document.querySelector('.project-picker');
   if (!picker) return;
   const strip = picker.querySelector('.project-picker-strip');
-  const frames = [...strip.querySelectorAll('button')];
-  if (!frames.length) return;
+  const frames = [...strip.querySelectorAll('.project-picker-frame')];
+  const choices = [...picker.querySelectorAll('.project-picker-choice')];
+  if (!choices.length) return;
   const title = picker.querySelector('[data-picker-title]');
   const role = picker.querySelector('[data-picker-role]');
   const link = picker.querySelector('[data-picker-link]');
@@ -51,7 +52,7 @@
   const show = (index, instant = false) => {
     if (preview === index) return;
     preview = index;
-    const data = frames[index].dataset;
+    const data = choices[index].dataset;
     title.textContent = data.projectTitle;
     role.textContent = data.projectRole;
     link.href = data.projectHref;
@@ -66,15 +67,17 @@
       raf = requestAnimationFrame(tick);
     }
   };
+  const select = index => {
+    selected = index;
+    choices.forEach((button, i) => button.setAttribute('aria-pressed', String(i === selected)));
+    show(selected);
+  };
   frames.forEach((frame, i) => {
     frame.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') show(i); });
-    frame.addEventListener('focus', () => { if (frame.matches(':focus-visible')) show(i); });
-    frame.addEventListener('click', () => {
-      selected = i;
-      frames.forEach((item, n) => item.setAttribute('aria-pressed', String(n === selected)));
-      show(selected);
-    });
+    frame.addEventListener('click', () => select(i));
   });
+  // The photos are a pointer shortcut; the named controls own keyboard focus and selection.
+  choices.forEach((button, i) => button.addEventListener('click', () => select(i)));
   // Keep the preview available while moving from the picture to its link.
   picker.addEventListener('pointerleave', event => {
     if (event.pointerType === 'mouse' && !picker.querySelector(':focus-visible')) show(selected);
