@@ -130,6 +130,7 @@ function postCard(p, base = '', filter = false) {
     <p class="hero-identity">${esc(identity.find(item => item.code === 'EDU')?.value)}</p>
     <p class="hero-lead">关注 ROS 导航、计算机视觉与 AI 应用，承担<span class="hero-role">${esc(identity.find(item => item.code === 'ROLE')?.value)}</span>；记录每次调通、踩坑与改进。</p>
     <div class="hero-actions"><a class="button" href="/projects/">翻开项目档案 ↗</a><a class="secondary-button" href="/archives/">读一篇手记 →</a></div>
+    <a class="text-link hero-result" href="${projectUrl(representative)}">${icon('trophy')}<span>睿抗 · ${esc(representative.result)}</span></a>
     <ul class="hero-disciplines" aria-label="实践方向"><li>${icon('grid')}ROS 导航</li><li>${icon('camera')}计算机视觉</li><li>${icon('chip')}AI 工程</li></ul>
   </div>
   <figure class="hero-visual">
@@ -147,7 +148,6 @@ function postCard(p, base = '', filter = false) {
 </section>
 <section class="result-strip" aria-label="团队结果与站内记录">
   <strong>团队参赛成果 <span aria-hidden="true">／</span></strong>
-  <a href="${projectUrl(representative)}">${icon('trophy')}<span>睿抗 · ${esc(representative.result)}</span></a>
   <a href="${esc(agricultureAward.href)}">${icon('medal')}<span>${esc(agricultureAward.project)} · ${esc(agricultureAward.result)}</span></a>
   <a href="/projects/">${icon('layers')}<b>${projects.length}</b> 个项目档案</a>
   <a href="/archives/">${icon('file')}<b>${posts.length}</b> 篇技术手记</a>

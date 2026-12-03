@@ -144,6 +144,22 @@ async function main() {
     assert.equal(sha(generatedBytes(expected)), sha(sourceBytes(expected)), `${expected}: stale generated image`);
     return info;
   }
+  async function fullProjectCover(frame) {
+    const img = frame.locator('img');
+    await img.evaluate(el => el.decode());
+    assert.equal(await frame.getAttribute('data-preview'), '');
+    const size = await img.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      const scales = [box.width / el.naturalWidth, box.height / el.naturalHeight];
+      const scale = style.objectFit === 'contain' ? Math.min(...scales) : Math.max(...scales);
+      return {fit: style.objectFit, boxWidth: box.width, boxHeight: box.height,
+        artworkWidth: el.naturalWidth * scale, artworkHeight: el.naturalHeight * scale};
+    });
+    assert.equal(size.fit, 'contain', 'Expanded cover must preserve the whole illustration');
+    assert.ok(size.artworkWidth <= size.boxWidth + 1 && size.artworkHeight <= size.boxHeight + 1);
+    return size;
+  }
   async function versionsAndFonts(page) {
     const urls = await page.locator('link[rel="stylesheet"], script[src]').evaluateAll(elements => elements.map(e => e.getAttribute('href') || e.getAttribute('src')));
     const assets = [];
@@ -281,7 +297,12 @@ async function main() {
           const lead = await page.locator('.selected-project-lead').boundingBox();
           assert.ok(lead.y < 900 && Math.min(lead.height, 1000 - lead.y) > 100, 'Actual representative project content, not only its section label, must enter the first viewport');
         }
-        const links = await page.locator('.result-strip a').evaluateAll(elements => elements.map(e => e.getAttribute('href')));
+        const award = page.getByRole('link', {name: '睿抗 · 全国总决赛一等奖', exact: true});
+        const awardRect = await award.boundingBox();
+        assert.ok(awardRect && awardRect.y + awardRect.height <= Math.min(900, viewport.height),
+          `${label}: the entire Ruikang result must fit on the first screen`);
+        assert.equal(await award.getAttribute('href'), '/projects/ruikang/');
+        const links = await page.locator('.hero-result, .result-strip a').evaluateAll(elements => elements.map(e => e.getAttribute('href')));
         assert.equal(links.length, 4);
         for (const link of links) assert.equal((await page.request.get(base + link)).status(), 200, `Result strip link: ${link}`);
         await noOverflow(page, `${label} home`);
@@ -290,7 +311,7 @@ async function main() {
         await stableDarkTheme(page);
         await noOverflow(page, `${label} dark home`);
         await page.screenshot({path: path.join(qa, `${label}-home-dark.png`)});
-        return {heading, strip, selected, art, ...assets};
+        return {heading, strip, selected, awardRect, art, ...assets};
       }));
       await group(`${label}: about illustration + original avatar / public contact / actual section navigation`, () => withPage(viewport, true, async page => {
         await visit(page, '/about/');
@@ -328,6 +349,36 @@ async function main() {
         await noOverflow(page, `${label} dark about`);
         await page.screenshot({path: path.join(qa, `${label}-about-dark.png`)});
         return {art, illustration, avatar, emails, navigationTargets: anchors};
+      }));
+    }
+    for (const width of [320, 390]) {
+      await group(`mobile ${width}px: search and page anchors land clear of sticky navigation`, () => withPage({width, height: 844}, true, async page => {
+        await visit(page, '/');
+        await page.getByRole('link', {name: '搜索文章', exact: true}).tap();
+        await page.waitForURL('**/archives/#search');
+        await page.evaluate(() => document.fonts.ready);
+        const field = page.locator('.search-box');
+        assert.ok(await page.getByRole('searchbox').evaluate(el => document.activeElement === el));
+        const {headerBottom, fieldTop, labelTop} = await field.evaluate(el => ({
+          headerBottom: document.querySelector('.site-header').getBoundingClientRect().bottom,
+          fieldTop: el.getBoundingClientRect().top,
+          labelTop: el.querySelector('label').getBoundingClientRect().top,
+        }));
+        assert.ok(Math.min(fieldTop, labelTop) >= headerBottom + 3,
+          `Search field/label is too close to or under the header: field ${fieldTop}, label ${labelTop}, header ${headerBottom}`);
+        await page.screenshot({path: path.join(qa, `mobile-${width}-search-anchor.png`)});
+        const anchors = [];
+        for (const [route, id] of [['/projects/ruikang/', 'responsibility'], ['/projects/', 'project-yolov5'], ['/about/', 'field-deck']]) {
+          await visit(page, `${route}#${id}`);
+          const landing = await page.locator(`#${id}`).evaluate(el => ({
+            target: Math.round(el.getBoundingClientRect().top),
+            header: Math.round(document.querySelector('.site-header').getBoundingClientRect().bottom),
+          }));
+          assert.ok(landing.target >= landing.header + 3, `${route}#${id} starts under the header: ${JSON.stringify(landing)}`);
+          anchors.push({route, id, ...landing});
+          if (width === 390) await page.screenshot({path: path.join(qa, `mobile-anchor-${id}.png`)});
+        }
+        return {headerBottom, fieldTop, labelTop, anchors};
       }));
     }
     for (const [label, viewport] of [['desktop', {width: 1440, height: 1000}], ['mobile', {width: 390, height: 844}]]) {
@@ -617,6 +668,7 @@ async function main() {
       assert.ok((await pharmacy.boundingBox()).width > before * 1.7);
       assert.equal(await pharmacy.getAttribute('aria-pressed'), 'false', 'Hover previews, but does not commit the selection');
       assert.equal(await link.getAttribute('href'), '/projects/pharmacy/');
+      await fullProjectCover(pharmacy);
       await page.keyboard.press('Escape');
       assert.equal(await link.getAttribute('href'), '/projects/ruikang/');
       await picker.getByRole('button', {name: '睿抗智能侦察车'}).focus();
@@ -628,6 +680,15 @@ async function main() {
       await page.mouse.move(0, 0);
       await page.locator('[data-theme-toggle]').click();
       await stableDarkTheme(page);
+      const iscc = frames.last();
+      await iscc.hover();
+      await page.waitForFunction(() => Number(document.querySelector('.project-picker-frame:last-child').style.flexGrow) === 3.808);
+      const expanded = await fullProjectCover(iscc);
+      assert.ok(expanded.artworkWidth / expanded.boxWidth >= .8, 'Wide desktop preview should use most of its card');
+      assert.equal(await pharmacy.locator('img').evaluate(el => getComputedStyle(el).objectFit), 'cover');
+      await picker.screenshot({path: path.join(qa, 'desktop-project-cover-iscc-expanded.png')});
+      await page.mouse.move(0, 0);
+      await page.keyboard.press('Escape');
       await noOverflow(page, 'Desktop project chooser in dark');
       await page.screenshot({path: path.join(qa, 'desktop-projects-dark.png')});
       await frames.last().focus();
@@ -644,7 +705,15 @@ async function main() {
         const choice = page.locator('.project-picker-frame').nth(2);
         const link = page.locator('[data-picker-link]');
         assert.ok((await choice.boundingBox()).width >= 44, 'Compact nonactive cover is a comfortable tap target');
+        const frames = page.locator('.project-picker-frame');
+        await fullProjectCover(frames.first());
+        await frames.nth(1).tap();
+        await fullProjectCover(frames.nth(1));
+        await frames.last().tap();
+        await fullProjectCover(frames.last());
+        await page.locator('.project-picker').screenshot({path: path.join(qa, 'mobile-project-cover-iscc-expanded.png')});
         await choice.tap();
+        await fullProjectCover(choice);
         assert.equal(await choice.getAttribute('aria-pressed'), 'true');
         assert.equal(await choice.evaluate(el => Number(el.style.flexGrow)), 3.808);
         assert.match(await page.locator('[data-picker-title]').innerText(), /智慧农业/);
