@@ -18,13 +18,13 @@
 .pet-art { display: block; width: 100%; height: auto; pointer-events: none; }
 .has-motions .pet-art { opacity: 0; }
 .pet-sprite { position: absolute; inset: 0; pointer-events: none; background: url('/img/pet/field-notes/transitions.webp') 0 0 / 400% 400% no-repeat; }
-/* Match planted feet between differently centered stretch drawings. The sprite
+/* Match planted feet between differently centered gesture drawings. The sprite
    is inside the mirrored visual, so the correction follows either facing. */
-.blog-pet[data-motion="stretch"][data-pose="25"] .pet-sprite { translate: 3.44% 0; }
-.blog-pet[data-motion="stretch"]:is([data-pose="8"], [data-pose="9"], [data-pose="10"]) .pet-sprite { translate: 2.66% 0; }
+.blog-pet:is([data-motion="stretch"], [data-motion="yawn"])[data-pose="25"] .pet-sprite { translate: 3.44% 0; }
+.blog-pet:is([data-motion="stretch"], [data-motion="yawn"]):is([data-pose="8"], [data-pose="9"], [data-pose="10"]) .pet-sprite { translate: 2.66% 0; }
 .blog-pet[data-pose="26"] .pet-sprite { translate: 7.03% 0; }
 .blog-pet[data-pose="27"] .pet-sprite { translate: 10.47% 0; }
-.blog-pet[data-motion="stretch"][data-pose="21"] .pet-sprite { translate: 3.59% 0; }
+.blog-pet:is([data-motion="stretch"], [data-motion="yawn"])[data-pose="21"] .pet-sprite { translate: 3.59% 0; }
 /* The alert standing pose retains its shoe anchor when used during wake-up. */
 .blog-pet[data-motion="waking"][data-pose="23"] .pet-sprite { translate: 10.625% 0; }
 .blog-pet[data-motion="idle"] .pet-visual { animation: pet-idle 5.5s ease-in-out infinite; }

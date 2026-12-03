@@ -87,7 +87,7 @@ async function main() {
   try {
     browser = await chromium.launch({headless: true, executablePath: process.env.CHROME_PATH || '/opt/google/chrome/chrome', args: ['--no-sandbox']});
     await test('atlas / alpha / payload', {}, async page => {
-      for (const [name, width, height, limit] of [['actions', 1280, 1600, 650000], ['transitions', 1280, 1280, 500000], ['jump-contacts', 960, 640, 190000], ['nap', 640, 320, 65000], ['look', 640, 320, 85000]]) {
+      for (const [name, width, height, limit] of [['actions', 1280, 1600, 650000], ['transitions', 1280, 1280, 500000], ['jump-contacts', 960, 640, 190000], ['nap', 640, 320, 65000], ['look', 640, 320, 85000], ['yawn', 640, 320, 85000]]) {
         assert.ok(fs.statSync(path.join(root, `img/pet/field-notes/${name}.webp`)).size < limit);
         assert.deepEqual(await page.evaluate(async name => {
           const img = new Image(); img.src = `/img/pet/field-notes/${name}.webp`; await img.decode();
@@ -118,6 +118,25 @@ async function main() {
     });
     await test('missing look atlas still completes the return-to-top reaction', {noAtlas: 'look'}, async page => {
       assert.deepEqual(await trace(page, () => action(page, 'top'), 850), [20,31,20]);
+      assert.equal((await state(page)).motion, 'idle');
+    });
+    await test('idle yawn opens then closes the mouth before lowering the hand', {random: .63}, async page => {
+      await page.clock.runFor(16000);
+      const poses = await trace(page, async () => {}, 4100);
+      assert.deepEqual(poses, [20,25,8,9,46,9,47,21,20]);
+      assert.equal((await state(page)).motion, 'idle');
+    });
+    await test('a new gesture closes a yawn first and never shows a raised stretch arm', {random: .63}, async page => {
+      await page.clock.runFor(17700);
+      assert.equal((await state(page)).motion, 'yawn');
+      assert.equal((await state(page)).pose, 46);
+      const poses = await trace(page, () => action(page, 'top'), 260);
+      assert.deepEqual(poses.slice(0, 3), [46,47,21]);
+      assert.ok(!poses.includes(27));
+    });
+    await test('the idle yawn finishes on existing poses if its atlas fails', {random: .63, noAtlas: 'yawn'}, async page => {
+      await page.clock.runFor(16000);
+      assert.deepEqual(await trace(page, async () => {}, 4100), [20,25,8,9,25,21,20]);
       assert.equal((await state(page)).motion, 'idle');
     });
     await test('reading has opening and closing inbetweens', {}, async page => {

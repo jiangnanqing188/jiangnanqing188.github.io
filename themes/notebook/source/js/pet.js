@@ -249,7 +249,8 @@
   let pendingAction = null;
   const animated = () => !quiet && !reducedMotion.matches;
   const gestureAtlases = [
-    {name: 'look', ready: false}
+    {name: 'look', ready: false},
+    {name: 'yawn', ready: false}
   ];
   const paintPose = (layer, frame) => {
     if (frame >= 44) {
@@ -420,7 +421,7 @@
     read: {steps: [[20, 160, 'prepare'], [23, 220], [4, 180], [24, 260], [5, 800], [6, 400], [5, 700], [7, 420], [5, 220, 'recover'], [24, 240, 'recover'], [4, 200, 'recover'], [23, 200, 'recover'], [20, 250, 'recover']]},
     stretch: {steps: [[20, 160, 'prepare'], [25, 180], [8, 380], [9, 400], [27, 190], [26, 220], [10, 650], [26, 240, 'recover'], [27, 290, 'recover'], [21, 180, 'recover'], [20, 230, 'recover']],
       keys: [{transform: 'translateY(-2px) scale(.99, 1.02)'}, {transform: 'translateY(-3px) scale(.99, 1.025)'}]},
-    yawn: {steps: [[20, 160, 'prepare'], [25, 200], [8, 650], [9, 450], [8, 260], [25, 200, 'recover'], [21, 180, 'recover'], [20, 220, 'recover']]},
+    yawn: {steps: [[20, 90, 'prepare'], [25, 160], [8, 220], [9, 150], [46, 410], [9, 130, 'recover'], [47, 240, 'recover'], [21, 160, 'recover'], [20, 200, 'recover']]},
     nod: {steps: [[20, 1100]], keys: [{transform: 'translateY(3px) rotate(1deg)'}, {transform: 'translateY(1px)'}]},
     peer: {steps: [[20, 180, 'prepare'], [23, 220], [24, 260], [7, 850], [24, 220], [23, 200], [20, 220, 'recover']],
       keys: [{transform: 'translateX(-2px) rotate(-2deg)'}, {transform: 'translateX(-2px) rotate(-2deg)'}]},
@@ -450,6 +451,9 @@
       return pose === REST_POSE ? [] : walkRecovery();
     }
     if ([4, 5, 6, 7, 24].includes(pose)) return [[24, 140, 'recover'], [23, 140, 'recover'], [20, 140, 'recover']];
+    if (motion === 'yawn' && [25, 8, 9, 46, 47].includes(pose)) {
+      return [[gestureAtlases[1].ready ? 47 : 25, 140, 'recover'], [21, 115, 'recover']];
+    }
     if ([8, 9, 10, 11, 25, 26, 27].includes(pose)) return [[27, 160, 'recover'], [21, 140, 'recover'], [20, 140, 'recover']];
     if ([0, 1, 2, 3, 22].includes(pose)) return [[22, 110, 'recover'], [21, 100, 'recover']];
     if (pose === 21) return [[21, 100, 'recover']];
@@ -503,9 +507,12 @@
     }
     if (name === 'stroll') { rest(); wander(); return; }
     const action = ACTIONS[name];
-    const steps = name === 'jump' && !jumpAtlasReady
+    let steps = name === 'jump' && !jumpAtlasReady
       ? action.steps.map(([frame, ...step]) => [frame === 41 ? 20 : frame >= 36 ? 28 : frame, ...step])
       : name === 'look-around' && !gestureAtlases[0].ready ? [[20, 200], [31, 90], [20, 170]] : action.steps;
+    if (name === 'yawn' && !gestureAtlases[1].ready) {
+      steps = [[20, 90, 'prepare'], [25, 160], [8, 220], [9, 570], [25, 190, 'recover'], [21, 160, 'recover'], [20, 200, 'recover']];
+    }
     run(name, steps, {keys: action.keys, done: name === 'jump' ? finishPending : undefined});
   };
   const canIdle = () => !hidden && animated() && !document.hidden && !drag && !flight && menu.hidden && motion === 'idle';

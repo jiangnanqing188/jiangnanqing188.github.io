@@ -34,7 +34,8 @@ if (require.main === module) {
     exec('magick', [path.join(input, 'jump-source.png'), '-quality', '90', '-define', 'webp:alpha-quality=100', '-define', 'webp:method=6', path.join(output, 'jump-contacts.webp')]);
     exec('magick', [path.join(input, 'nap-source.png'), '-quality', '90', '-define', 'webp:alpha-quality=100', '-define', 'webp:method=6', path.join(output, 'nap.webp')]);
     exec('magick', [path.join(input, 'look-source.png'), '-quality', '90', '-define', 'webp:alpha-quality=100', '-define', 'webp:method=6', path.join(output, 'look.webp')]);
-    console.log(`Pet atlas: 46 frames, ${cell}px cells, quality 90 / alpha 100.`);
+    exec('magick', [path.join(input, 'yawn-source.png'), '-quality', '90', '-define', 'webp:alpha-quality=100', '-define', 'webp:method=6', path.join(output, 'yawn.webp')]);
+    console.log(`Pet atlas: 48 frames, ${cell}px cells, quality 90 / alpha 100.`);
   } finally {
     fs.rmSync(temp, {recursive: true, force: true});
   }
