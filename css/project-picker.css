@@ -15,8 +15,8 @@
 .project-picker-index { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-width: 640px; margin-top: 8px; }
 .project-picker-choice { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 5px 9px; border: 1px solid var(--lab-rule); border-radius: var(--r-control); background: transparent; color: var(--lab-blue); cursor: pointer; text-align: left; font: 600 13px/1.35 var(--lab-sans); }
 .project-picker-choice > span { flex: none; font: 11px/1.2 var(--lab-mono); }
-.project-picker-choice[aria-pressed="true"] { border-color: var(--lab-blue-deep); background: var(--lab-blue-deep); color: var(--lab-blue-ink); }
-.project-picker-choice:hover, .project-picker-choice[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 3px; }
+.project-picker-choice[data-preview] { border-color: var(--lab-blue-deep); background: var(--lab-blue-deep); color: var(--lab-blue-ink); }
+.project-picker-choice:hover, .project-picker-choice[data-preview] { text-decoration: underline; text-underline-offset: 3px; }
 .project-picker-caption { align-items: start; min-height: 65px; margin-top: 8px; }
 .project-picker-caption strong { display: block; font: 700 clamp(17px, 2vw, 22px)/1.4 var(--lab-display); color: var(--lab-blue); }
 .project-picker-caption .text-link { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-top: 0; font-size: 14px; white-space: nowrap; }
