@@ -59,7 +59,7 @@ async function main() {
     return page.evaluate(() => { window.poseObserver.disconnect(); return window.poseTrace; });
   };
   const key = 'jiangnan-blog-pet-v1';
-  async function open({width = 1440, height = 1000, reducedMotion = 'no-preference', phone = false, url = '/__pet_fixture__/', saved, noAtlas = false, js = true, clock = true, random} = {}) {
+  async function open({width = 1440, height = 1000, reducedMotion = 'no-preference', phone = false, smooth = false, url = '/__pet_fixture__/', saved, noAtlas = false, js = true, clock = true, random} = {}) {
     const context = await browser.newContext({viewport: {width, height}, reducedMotion, isMobile: phone, hasTouch: phone, javaScriptEnabled: js});
     if (saved) await context.addInitScript(({key, saved}) => { if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(saved)); }, {key, saved});
     if (random !== undefined) await context.addInitScript(value => { Math.random = () => value; }, random);
@@ -67,9 +67,11 @@ async function main() {
     page.setDefaultTimeout(7000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    // Legacy pose/timer contracts use the low-bandwidth fallback. The cadence
+    // and interruption cases below explicitly enable the new motion sheets.
     await page.route('**/*', route => {
       const url = route.request().url();
-      if (!url.startsWith(base) || noAtlas && url.endsWith(`/${noAtlas === true ? 'actions' : noAtlas}.webp`)) return route.abort();
+      if (!url.startsWith(base) || (!smooth && url.endsWith('-48.webp')) || (noAtlas && url.endsWith(`/${noAtlas === true ? 'actions' : noAtlas}.webp`))) return route.abort();
       return route.continue();
     });
     if (js && clock) await page.clock.install({time: new Date('2026-11-04T12:00:00Z')});
@@ -96,6 +98,126 @@ async function main() {
           return [img.width, img.height, ctx.getImageData(0, 0, 1, 1).data[3]];
         }, name), [width, height, 0]);
       }
+    });
+    const warmSmooth = async (page, name) => {
+      const button = page.locator(`[data-pet-action="${name}"]`);
+      const response = page.waitForResponse(res => res.url().endsWith(`/${name}-48.webp`) && res.ok());
+      await button.dispatchEvent('pointerover', {bubbles: true});
+      await response;
+      await page.evaluate(async name => {
+        const img = new Image(); img.src = `/img/pet/field-notes/${name}-48.webp`;
+        await img.decode();
+      }, name);
+    };
+    const sampleMotion = (page, actionName, until) => page.evaluate(([actionName, until]) => new Promise(resolve => {
+      const pet = document.querySelector('#blog-pet');
+      const sprite = pet.querySelector('.pet-sprite');
+      const poses = [];
+      let last = '';
+      document.querySelector(`[data-pet-action="${actionName}"]`).click();
+      const start = performance.now();
+      const sample = time => {
+        const css = getComputedStyle(sprite);
+        const key = `${pet.dataset.motion}/${pet.dataset.pose}/${css.backgroundImage}/${css.backgroundPosition}`;
+        if (key !== last) {
+          poses.push({time, motion: pet.dataset.motion, pose: +pet.dataset.pose, cell: sprite.dataset.inbetween,
+            image: css.backgroundImage, position: css.backgroundPosition, size: css.backgroundSize, opacity: css.opacity});
+          last = key;
+        }
+        if (time - start >= until) resolve(poses);
+        else requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    }), [actionName, until]);
+    for (const [label, width, height, phone] of [['desktop', 1440, 1000, false], ['mobile', 390, 844, true]]) {
+      await test(`${label}: moving book, arm and seat transitions present more than 40 distinct pictures/s`, {width, height, phone, smooth: true, clock: false, url: '/'}, async page => {
+        const rates = [];
+        for (const [name, duration, pairs] of [
+          ['read', 3990, [[24,5], [5,6], [5,7], [5,24]]],
+          ['stretch', 3360, [[27,26], [26,10], [10,26], [26,27], [27,21]]],
+          ['nap', 2510, [[28,29], [43,30], [30,17], [17,18]]],
+          ['wake', 1120, [[18,17], [17,30], [30,43], [29,28]]]
+        ]) {
+          if (name !== 'wake') await warmSmooth(page, name);
+          const log = await sampleMotion(page, name === 'wake' ? 'read' : name, duration);
+          for (const [a, b] of pairs) {
+            const motion = ({nap: 'napping', wake: 'waking'})[name] || name;
+            const prefix = `${name === 'wake' ? 'nap' : name}:`;
+            const index = log.findIndex(item => item.motion === motion && item.pose === a &&
+              [prefix + a + ':' + b + ':', prefix + b + ':' + a + ':'].some(prefix => item.cell?.startsWith(prefix)));
+            assert.ok(index >= 0, `Missing ${name} ${a} → ${b} in ${log.map(x => x.cell ?? x.pose).join(',')}`);
+            const cells = [];
+            for (let i = index; log[i]?.cell && log[i].pose === a; i++) cells.push(log[i]);
+            assert.ok(cells.every(cell => cell.opacity === '1'), 'No opacity transitions are used');
+            assert.ok(cells.length >= 3, `${name} ${a} → ${b} had ${cells.length} moving pictures`);
+            const hashes = await page.evaluate(async cells => {
+              const img = new Image(); img.src = cells[0].image.slice(5, -2); await img.decode();
+              const canvas = document.createElement('canvas'); canvas.width = canvas.height = 160;
+              const ctx = canvas.getContext('2d', {willReadFrequently: true});
+              return cells.map(({position, size, image}) => {
+                if (image !== cells[0].image) throw Error('Mixed sprite sheets');
+                const [cols, rows] = size.split(' ').map(v => parseFloat(v) / 100);
+                const [x, y] = position.split(' ').map((v, i) => Math.round(parseFloat(v) * ([cols, rows][i] - 1) / 100));
+                ctx.clearRect(0, 0, 160, 160);
+                ctx.drawImage(img, x * 160, y * 160, 160, 160, 0, 0, 160, 160);
+                const pixels = ctx.getImageData(0, 0, 160, 160).data;
+                return pixels.reduce((hash, v) => Math.imul(hash ^ v, 16777619), 2166136261);
+              });
+            }, cells);
+            const distinct = new Set(hashes).size;
+            assert.equal(distinct, cells.length, 'Sequence uses different decoded pixels, not held or cloned cells');
+            const end = log[index + cells.length];
+            assert.equal(end?.pose, b, 'The last inbetween lands on the expected anchor');
+            const fps = 1000 * distinct / (end.time - cells[0].time);
+            rates.push([`${name} ${a}→${b}`, fps]);
+          }
+        }
+        const slowest = [...rates].sort((a, b) => a[1] - b[1])[0];
+        console.log(`CADENCE ${label}: ${rates.map(([edge, fps]) => `${edge} ${fps.toFixed(1)}`).join(' / ')}`);
+        assert.ok(slowest[1] > 40, `${slowest[0]}: ${slowest[1].toFixed(1)} distinct pictures/s`);
+      });
+    }
+    await test('waking mid-lowering keeps the visible atlas cell and reverses it', {smooth: true}, async page => {
+      await warmSmooth(page, 'nap');
+      await action(page, 'nap'); await page.clock.runFor(1490);
+      const cell = () => page.locator('.pet-sprite').getAttribute('data-inbetween');
+      const before = await cell();
+      assert.match(before, /^nap:30:17:[2-6]$/);
+      await action(page, 'cheer');
+      assert.equal(await cell(), before);
+      await page.clock.runFor(35);
+      assert.ok(Number((await cell())?.split(':').at(-1)) < Number(before.split(':').at(-1)));
+      await page.clock.runFor(1100);
+      assert.equal((await state(page)).motion, 'cheer');
+    });
+    await test('opening frames, then an interruption and quiet mode: no stale subframes', {smooth: true}, async page => {
+      await warmSmooth(page, 'read');
+      await action(page, 'read'); await page.clock.runFor(100);
+      const sprite = page.locator('.pet-sprite');
+      const cell = () => sprite.getAttribute('data-inbetween');
+      const before = await cell();
+      assert.match(before, /^read:20:23:[1-7]$/);
+      await action(page, 'cheer');
+      assert.equal(await cell(), before);
+      assert.equal((await state(page)).motion, 'recovering');
+      await page.clock.runFor(190);
+      assert.equal((await state(page)).motion, 'cheer');
+      assert.equal(await cell(), null);
+      await page.clock.runFor(1700);
+      await action(page, 'read'); await page.clock.runFor(655);
+      assert.match(await cell(), /^read:24:5:/);
+      await page.locator('.pet-avatar').screenshot({path: path.join(qa, 'pet-reading-inbetween.png')});
+      await action(page, 'quiet');
+      assert.equal(await cell(), null);
+      await page.clock.runFor(4700);
+      assert.equal(await cell(), null);
+      assert.equal((await state(page)).motion, 'idle');
+    });
+    await test('missing smooth sheet keeps the original reading and no blank pose', {smooth: true, noAtlas: 'read-48'}, async page => {
+      const poses = await trace(page, () => action(page, 'read'), 4600);
+      assert.deepEqual(poses, [20,23,4,24,5,6,5,7,5,24,4,23,20]);
+      assert.equal(await page.locator('.pet-sprite').getAttribute('data-inbetween'), null);
+      assert.equal((await state(page)).motion, 'idle');
     });
     await test('greeting raises and lowers the hand to a true neutral', {saved: placed}, async page => {
       const poses = await trace(page, async () => { await page.locator('.pet-avatar').focus(); await page.keyboard.press('Enter'); }, 3100);
