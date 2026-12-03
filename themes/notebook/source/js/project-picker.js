@@ -57,8 +57,11 @@
     role.textContent = data.projectRole;
     link.href = data.projectHref;
     link.setAttribute('aria-label', `查看档案：${data.projectTitle}`);
+    // The visible highlight follows the preview; aria-pressed still records the deliberate choice.
     frames.forEach((frame, i) => {
-      frame.toggleAttribute('data-preview', i === index);
+      const active = i === preview;
+      frame.toggleAttribute('data-preview', active);
+      choices[i].toggleAttribute('data-preview', active);
       springs[i].target = Math.exp(-((Math.abs(i - index) / spread) ** 2)) * 100;
     });
     if (instant || reduced.matches) settle();

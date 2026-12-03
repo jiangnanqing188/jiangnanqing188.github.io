@@ -660,9 +660,18 @@ async function main() {
       const link = picker.locator('[data-picker-link]');
       assert.equal(await frames.count(), 4);
       assert.equal(await choices.count(), 4, 'Only the named controls are focusable');
+      const visibleChoice = picker.locator('.project-picker-choice[data-preview]');
+      const choiceBackground = choice => choice.evaluate(button => getComputedStyle(button).backgroundColor);
+      const pinned = choices.first();
+      const highlight = await choiceBackground(pinned);
       assert.equal(await link.getAttribute('href'), '/projects/ruikang/');
       const before = (await pharmacy.boundingBox()).width;
       await pharmacy.hover();
+      assert.equal(await visibleChoice.count(), 1, 'Exactly one project name follows the expanded preview');
+      assert.equal(await visibleChoice.getAttribute('data-project-href'), '/projects/pharmacy/');
+      assert.equal(await choiceBackground(pharmacyChoice), highlight, 'Hover moves the visible highlight without a click');
+      assert.notEqual(await choiceBackground(pinned), highlight, 'The old project is no longer visibly highlighted');
+      assert.equal(await picker.locator('[data-picker-title]').innerText(), '智慧药房双车系统');
       await page.waitForFunction(() => {
         const frame = document.querySelectorAll('.project-picker-frame')[1];
         return Number(frame.style.flexGrow) > 1.2 && Number(frame.style.flexGrow) < 3.3;
@@ -672,7 +681,12 @@ async function main() {
       assert.equal(await pharmacyChoice.getAttribute('aria-pressed'), 'false', 'Hover previews, but does not commit the selection');
       assert.equal(await link.getAttribute('href'), '/projects/pharmacy/');
       await fullProjectCover(pharmacy);
+      await link.hover();
+      assert.equal(await visibleChoice.getAttribute('data-project-href'), '/projects/pharmacy/', 'The preview stays while moving to its link');
+      assert.equal(await link.getAttribute('href'), '/projects/pharmacy/');
+      await picker.screenshot({path: path.join(qa, 'desktop-project-hover-index-sync.png')});
       await page.keyboard.press('Escape');
+      assert.equal(await visibleChoice.getAttribute('data-project-href'), '/projects/ruikang/');
       assert.equal(await link.getAttribute('href'), '/projects/ruikang/');
       await choices.first().focus();
       await page.keyboard.press('Tab');
@@ -691,8 +705,9 @@ async function main() {
       assert.ok(expanded.artworkWidth / expanded.boxWidth >= .8, 'Wide desktop preview should use most of its card');
       assert.equal(await pharmacy.locator('img').evaluate(el => getComputedStyle(el).objectFit), 'cover');
       await picker.screenshot({path: path.join(qa, 'desktop-project-cover-iscc-expanded.png')});
+      assert.equal(await visibleChoice.getAttribute('data-project-href'), '/projects/iscc/');
       await page.mouse.move(0, 0);
-      await page.keyboard.press('Escape');
+      assert.equal(await visibleChoice.getAttribute('data-project-href'), '/projects/pharmacy/', 'Leaving the picker restores the clicked project');
       await noOverflow(page, 'Desktop project chooser in dark');
       await page.screenshot({path: path.join(qa, 'desktop-projects-dark.png')});
       await choices.last().focus();
@@ -721,6 +736,7 @@ async function main() {
         await choice.tap();
         await fullProjectCover(frames.nth(2));
         assert.equal(await choice.getAttribute('aria-pressed'), 'true');
+        assert.equal(await choice.getAttribute('data-preview'), '');
         assert.equal(await frames.nth(2).evaluate(el => Number(el.style.flexGrow)), 3.808);
         assert.match(await page.locator('[data-picker-title]').innerText(), /智慧农业/);
         assert.equal(await link.getAttribute('href'), '/projects/yolov5/');
