@@ -313,11 +313,10 @@
     setPose(REST_POSE);
   };
   // Each step is [pose, milliseconds, phase, optional transform, easing].
-  const run = (name, steps, {end = 'idle', keys, done} = {}) => {
-    const from = cancelMotion();
+  const run = (name, steps, {end = 'idle', done} = {}) => {
+    let from = cancelMotion();
     const token = motionToken;
     setMotion(name);
-    const staged = steps.some(step => step.length > 3);
     const finish = () => {
       bodyAnimation?.cancel();
       bodyAnimation = null;
@@ -331,7 +330,7 @@
       pet.dataset.phase = phase;
       setPose(frame);
     };
-    if (staged) {
+    if (name === 'jump') {
       // Jump poses and body movement share one clock and one animation. Using
       // absolute phase boundaries avoids adding a display frame at every seam.
       const duration = steps.reduce((sum, step) => sum + step[1], 0);
@@ -361,21 +360,20 @@
       motionRaf = requestAnimationFrame(tick);
       return;
     }
-    if (!keys && animated() && from !== 'none') {
-      bodyAnimation = visual.animate([{transform: from}, {transform: 'none'}], {duration: 140, easing: 'ease-out', fill: 'both'});
-    }
-    if (keys && animated()) {
-      bodyAnimation = visual.animate([{transform: from}, ...keys, {transform: 'none'}], {
-        duration: steps.reduce((sum, step) => sum + step[1], 0), easing: 'ease-in-out', fill: 'both'
-      });
-    }
-    // Other gestures keep the full pose hold even after a delayed timer.
+    // A delayed callback holds both the drawing and its transform endpoint.
+    // Never run the torso ahead of the hand, book or settled feet.
     let index = 0;
     const step = () => {
       if (token !== motionToken) return;
       if (index === steps.length) { finish(); return; }
       const current = steps[index++];
       show(current);
+      const [, ms, , target = 'none', easing = 'ease-out'] = current;
+      if (from !== target) {
+        bodyAnimation?.cancel();
+        bodyAnimation = visual.animate([{transform: from}, {transform: target}], {duration: ms, easing, fill: 'both'});
+        from = target;
+      }
       motionTimer = setTimeout(step, current[1]);
     };
     step();
@@ -418,47 +416,52 @@
   }
 
   const ACTIONS = {
-    wave: {steps: [[21, 110, 'prepare'], [22, 120, 'prepare'], [0, 130], [1, 150], [2, 160], [1, 160], [2, 160], [1, 160], [0, 130, 'recover'], [22, 120, 'recover'], [21, 120, 'recover'], [20, 150, 'recover']]},
-    read: {steps: [[20, 160, 'prepare'], [23, 220], [4, 180], [24, 260], [5, 800], [6, 400], [5, 700], [7, 420], [5, 220, 'recover'], [24, 240, 'recover'], [4, 200, 'recover'], [23, 200, 'recover'], [20, 250, 'recover']]},
-    stretch: {steps: [[20, 160, 'prepare'], [25, 180], [8, 380], [9, 400], [27, 190], [26, 220], [10, 650], [26, 240, 'recover'], [27, 290, 'recover'], [21, 180, 'recover'], [20, 230, 'recover']],
-      keys: [{transform: 'translateY(-2px) scale(.99, 1.02)'}, {transform: 'translateY(-3px) scale(.99, 1.025)'}]},
-    yawn: {steps: [[20, 90, 'prepare'], [25, 160], [8, 220], [9, 150], [46, 410], [9, 130, 'recover'], [47, 240, 'recover'], [21, 160, 'recover'], [20, 200, 'recover']]},
-    nod: {steps: [[20, 1100]], keys: [{transform: 'translateY(3px) rotate(1deg)'}, {transform: 'translateY(1px)'}]},
-    peer: {steps: [[20, 180, 'prepare'], [23, 220], [24, 260], [7, 850], [24, 220], [23, 200], [20, 220, 'recover']],
-      keys: [{transform: 'translateX(-2px) rotate(-2deg)'}, {transform: 'translateX(-2px) rotate(-2deg)'}]},
-    'look-around': {steps: [[20, 90, 'prepare'], [44, 440], [31, 90], [45, 410], [20, 160, 'recover']]},
-    shrug: {steps: [[21, 240], [22, 380], [21, 300], [20, 320, 'recover']],
-      keys: [{transform: 'rotate(2deg)'}, {transform: 'rotate(-2deg)'}]},
-    perk: {steps: [[20, 950]], keys: [{transform: 'translateY(-4px)'}, {transform: 'translateY(-1px)'}]},
-    cheer: {steps: [[21, 105, 'prepare'], [48, 145, 'prepare'], [49, 470], [48, 140, 'recover'], [21, 115, 'recover'], [20, 190, 'recover']]},
-    settle: {steps: [[28, 110, 'land'], [23, 130, 'recover'], [20, 220, 'recover']],
-      keys: [{transform: 'translateY(2px) scale(1.025, .97)'}, {transform: 'translateY(-1px)'}]},
+    wave: {steps: [[21, 110, 'prepare'], [22, 120, 'prepare'], [0, 125], [1, 145], [2, 145], [1, 160], [2, 150], [1, 175], [0, 115, 'recover'], [22, 110, 'recover'], [21, 105, 'recover'], [20, 120, 'recover']]},
+    read: {steps: [[20, 160, 'prepare'], [23, 220], [4, 180], [24, 210], [5, 720], [6, 220], [5, 650], [7, 360], [5, 220, 'recover'], [24, 225, 'recover'], [4, 195, 'recover'], [23, 190, 'recover'], [20, 300, 'recover']]},
+    stretch: {steps: [[20, 160, 'prepare'], [25, 180], [8, 330], [9, 320], [27, 230], [26, 225, 'perform', 'scale(.997, 1.01)'],
+      [10, 720, 'perform', 'scale(.987, 1.025)'], [26, 240, 'recover', 'scale(.995, 1.01)'], [27, 270, 'recover'], [21, 180, 'recover'], [20, 250, 'recover']]},
+    yawn: {steps: [[20, 90, 'prepare'], [25, 150], [8, 200], [9, 130], [46, 480], [47, 230, 'recover'], [25, 105, 'recover'], [21, 120, 'recover'], [20, 190, 'recover']]},
+    nod: {steps: [[20, 100, 'prepare', 'scale(1, 1.004)'], [31, 115, 'perform', 'rotate(1deg) scale(1, .987)'], [20, 200, 'recover']]},
+    'look-around': {steps: [[20, 80, 'prepare'], [44, 415], [31, 90], [45, 395], [20, 160, 'recover']]},
+    shrug: {steps: [[21, 130, 'prepare'], [22, 285, 'perform', 'scale(1.016, .991)'], [21, 150, 'recover'], [20, 135, 'recover']]},
+    perk: {steps: [[31, 95, 'prepare', 'scale(1.008, .989)'], [20, 135, 'perform', 'scale(.993, 1.024)'], [20, 210, 'recover']]},
+    cheer: {steps: [[21, 105, 'prepare'], [48, 145, 'prepare', 'scale(1.006, .994)'], [49, 470, 'perform', 'scale(.996, 1.01)'], [48, 140, 'recover'], [21, 115, 'recover'], [20, 175, 'recover']]},
     jump: {steps: [[20, 45, 'prepare', 'scale(1.008, .986)', 'ease-out'],
       [28, 87, 'prepare', 'scale(1.024, .965)', 'ease-out'], [39, 48, 'push', 'none', 'ease-in'],
       [36, 78, 'airborne', 'translateY(-10.8%)', 'cubic-bezier(.33,.44,.67,.77)'],
       [37, 87, 'airborne', 'translateY(-15%)', 'cubic-bezier(.33,.67,.67,1)'],
       [37, 70, 'airborne', 'translateY(-12.3%)', 'cubic-bezier(.33,0,.67,.33)'],
       [38, 95, 'airborne', 'none', 'cubic-bezier(.33,.20,.67,.53)'],
-      [40, 44, 'land', 'scale(1.02, .974)', 'ease-out'], [28, 53, 'land', 'scale(1.012, .982)', 'ease-in-out'],
-      [41, 95, 'recover', 'none', 'ease-out'], [20, 92, 'recover']]}
+      [40, 50, 'land', 'scale(1.023, .97)', 'ease-out'], [28, 60, 'land', 'scale(1.012, .983)', 'ease-in-out'],
+      [41, 105, 'recover', 'none', 'ease-out'], [20, 85, 'recover']]}
   };
   // Mid-action replies first put the book/hand away instead of teleporting from
   // an open-book or raised-arm pose. A second request replaces, not extends, it.
   const walkPlant = () => jumpAtlasReady ? 41 : 28; // Both feet align with the neutral pose.
-  const walkRecovery = () => [[walkPlant(), 105, 'plant'], [20, 115, 'recover']];
+  const settleSteps = () => [[jumpAtlasReady ? 40 : 28, 80, 'land', 'scale(1.023, .968)'],
+    [28, 75, 'land', 'scale(1.012, .984)'], [walkPlant(), 115, 'recover'], [20, 150, 'recover']];
+  const walkRecovery = () => [[walkPlant(), 115, 'plant', 'scale(1.008, .99)'], [20, 120, 'recover']];
   const recoverySteps = () => {
     if (['walk-start', 'walking', 'walk-stop'].includes(motion)) {
       return pose === REST_POSE ? [] : walkRecovery();
     }
-    if ([4, 5, 6, 7, 24].includes(pose)) return [[24, 140, 'recover'], [23, 140, 'recover'], [20, 140, 'recover']];
-    if (motion === 'yawn' && [25, 8, 9, 46, 47].includes(pose)) {
-      return [[gestureAtlases[1].ready ? 47 : 25, 140, 'recover'], [21, 115, 'recover']];
+    if (motion === 'read' && pose !== REST_POSE) {
+      const closing = [[24, 125, 'recover'], [4, 100, 'recover'], [23, 100, 'recover'], [20, 95, 'recover']];
+      return pose === 23 ? closing.slice(2) : pose === 4 ? closing.slice(1) : closing;
     }
-    if ([8, 9, 10, 11, 25, 26, 27].includes(pose)) return [[27, 160, 'recover'], [21, 140, 'recover'], [20, 140, 'recover']];
-    if (pose === 49) return [[48, 125, 'recover'], [21, 115, 'recover']];
-    if (pose === 48) return [[21, 115, 'recover']];
-    if ([0, 1, 2, 3, 22].includes(pose)) return [[22, 110, 'recover'], [21, 100, 'recover']];
-    if (pose === 21) return [[21, 100, 'recover']];
+    if ((motion === 'yawn' && [25, 8, 9, 46, 47].includes(pose))
+      || (motion === 'stretch' && [25, 8, 9, 47].includes(pose))) {
+      return [...(pose !== 25 && gestureAtlases[1].ready ? [[47, 125, 'recover']] : []), [25, 100, 'recover'], [21, 100, 'recover'], [20, 85, 'recover']];
+    }
+    if (motion === 'stretch' && [10, 26, 27].includes(pose)) {
+      return [...(pose !== 27 ? [[26, 125, 'recover', 'scale(.997, 1.01)']] : []), [27, 115, 'recover'], [21, 105, 'recover'], [20, 85, 'recover']];
+    }
+    if (pose === 44 || pose === 45) return [[31, 85, 'recover'], [20, 85, 'recover']];
+    if (motion === 'cheer' && pose !== REST_POSE) {
+      return [...(pose === 49 ? [[48, 125, 'recover']] : pose === 10 ? [[22, 125, 'recover']] : []), [21, 110, 'recover'], [20, 85, 'recover']];
+    }
+    if ([0, 1, 2, 3, 22].includes(pose)) return [[22, 100, 'recover'], [21, 95, 'recover'], [20, 85, 'recover']];
+    if (pose === 21) return [[21, 75, 'recover'], [20, 75, 'recover']];
     return [];
   };
   const finishPending = () => {
@@ -487,7 +490,10 @@
   const stopFlight = () => {
     if (flight) cancelAnimationFrame(flight.raf);
     flight = null;
-    if (motion === 'flying') rest();
+    if (motion === 'flying') {
+      pet.style.removeProperty('--pet-lift-angle');
+      rest();
+    }
   };
   const play = name => {
     if (hidden || drag || document.hidden) return;
@@ -496,7 +502,7 @@
       wake();
       return;
     }
-    if (motion === 'recovering' || motion === 'jump') { pendingAction = name; return; }
+    if (['recovering', 'jump', 'flying', 'settle'].includes(motion)) { pendingAction = name; return; }
     const recovery = animated() && name !== 'settle' ? recoverySteps() : [];
     stopWalk(false); // Preserve the visible gait pose for its planted recovery.
     stopFlight();
@@ -508,17 +514,20 @@
       return;
     }
     if (name === 'stroll') { rest(); wander(); return; }
-    const action = ACTIONS[name];
+    const action = name === 'settle' ? settleSteps() : ACTIONS[name].steps;
     let steps = name === 'jump' && !jumpAtlasReady
-      ? action.steps.map(([frame, ...step]) => [frame === 41 ? 20 : frame >= 36 ? 28 : frame, ...step])
-      : name === 'look-around' && !gestureAtlases[0].ready ? [[20, 200], [31, 90], [20, 170]] : action.steps;
+      ? action.map(([frame, ...step]) => [frame === 41 ? 20 : frame >= 36 ? 28 : frame, ...step])
+      : name === 'look-around' && !gestureAtlases[0].ready ? [[20, 100], [31, 95], [20, 160, 'recover']] : action;
     if (name === 'yawn' && !gestureAtlases[1].ready) {
-      steps = [[20, 90, 'prepare'], [25, 160], [8, 220], [9, 570], [25, 190, 'recover'], [21, 160, 'recover'], [20, 200, 'recover']];
+      steps = [[20, 90, 'prepare'], [25, 150], [8, 200], [9, 540], [25, 190, 'recover'], [21, 120, 'recover'], [20, 190, 'recover']];
+    }
+    if (name === 'stretch' && gestureAtlases[1].ready) {
+      steps = [...steps.slice(0, 4), [47, 95, 'prepare'], ...steps.slice(4)];
     }
     if (name === 'cheer' && !gestureAtlases[2].ready) {
-      steps = [[21, 105, 'prepare'], [22, 145, 'prepare'], [10, 470], [22, 140, 'recover'], [21, 115, 'recover'], [20, 190, 'recover']];
+      steps = [[21, 105, 'prepare'], [22, 145, 'prepare'], [10, 470, 'perform', 'scale(.996, 1.01)'], [22, 140, 'recover'], [21, 115, 'recover'], [20, 175, 'recover']];
     }
-    run(name, steps, {keys: action.keys, done: name === 'jump' ? finishPending : undefined});
+    run(name, steps, {done: ['jump', 'settle'].includes(name) ? finishPending : undefined});
   };
   const canIdle = () => !hidden && animated() && !document.hidden && !drag && !flight && menu.hidden && motion === 'idle';
   const wander = () => {
@@ -534,7 +543,7 @@
     targetX = Math.max(lane.min, Math.min(targetX, lane.max));
     if (Math.abs(targetX - box.x) < 12) { play('look-around'); return; }
     pet.classList.toggle('face-right', targetX > box.x);
-    run('walk-start', [[walkPlant(), 110, 'prepare']], {end: 'walking', done: () => {
+    run('walk-start', [[walkPlant(), 60, 'prepare', 'scale(1.008, .991)'], [walkPlant(), 50, 'prepare']], {end: 'walking', done: () => {
       const began = performance.now();
       const dx = targetX - box.x;
       // Use one set of drawings. The planted leg passes under the body as the
@@ -555,6 +564,8 @@
         walkPosition = {x: box.x + offset, y: box.y};
         if (progress < count) {
           pet.style.translate = `${offset}px`;
+          // A small weight transfer peaks between drawing swaps, not on them.
+          visual.style.transform = `scale(1, ${1 + Math.sin(Math.PI * (progress % 1)) * .008})`;
           if (!bubble.hidden) placeBubble();
           setPose(gait[Math.floor(progress) % gait.length]);
           walkRaf = requestAnimationFrame(step);
@@ -581,7 +592,10 @@
       setPose(18);
       return;
     }
-    run('napping', [[25, 170, 'drowsy'], [8, 300, 'drowsy'], [16, 440, 'drowsy'], [napAtlasReady ? 42 : 23, 155, 'crouch'], [28, 155, 'crouch'], [29, 130, 'crouch'], ...(napAtlasReady ? [[43, 95, 'crouch']] : []), [30, 130, 'sit'], [17, 355, 'sit'], [18, 450, 'doze']], {end: 'sleeping'});
+    run('napping', [[25, 160, 'drowsy'], [8, 285, 'drowsy'], [16, 405, 'drowsy'],
+      [napAtlasReady ? 42 : 23, 145, 'crouch'], [28, 150, 'crouch'], [29, 135, 'crouch'],
+      ...(napAtlasReady ? [[43, 115, 'crouch']] : []), [30, 145, 'sit', 'scale(1.01, .982)'],
+      [17, 320, 'sit'], [18, 420, 'doze']], {end: 'sleeping'});
   };
   const wake = () => {
     clearTimeout(idleTimer);
@@ -597,14 +611,14 @@
     const shallow = [[28, 145, 'stand'], ...settle];
     const mid = [[29, 130, 'stand'], ...shallow];
     const deep = napAtlasReady ? [[43, 90, 'stand'], ...mid] : mid;
-    const rise = [[30, 125, 'stand'], ...deep];
-    const steps = [17, 18].includes(pose) ? [[17, 155, 'sit'], ...rise]
+    const rise = [[30, 125, 'stand', 'scale(1.008, .99)'], ...deep];
+    const steps = [17, 18].includes(pose) ? [[17, 135, 'sit'], ...rise]
       : pose === 30 ? rise
       : pose === 43 ? deep
       : pose === 29 ? mid
       : pose === 28 ? shallow
       : pose === 42 || pose === 23 ? settle
-      : [[pose, 140, 'stand'], [25, 160], [21, 160], [20, 200, 'recover']];
+      : [[pose, 90, 'stand'], [25, 125], [21, 140], [20, 150, 'recover']];
     run('waking', steps, {done: finishPending});
   };
 
@@ -640,18 +654,28 @@
         flight.vx *= .82;
         position(flight.x, flight.y); // Commit the contact point before saving/ending flight.
         if ((bounce < .35 && Math.abs(flight.vx) < .12) || now - flight.began > 4000) {
-          stopFlight();
-          play('settle');
+          flight = null;
+          settleContact();
           save();
           wake();
           return;
         }
         flight.vy = -bounce;
       }
+      // Straighten the hanging drawing before the first contact pose replaces it.
+      const angle = Math.max(-7, Math.min(7, -flight.vx * 5)) * Math.min(1, (maxY - flight.y) / 45);
+      pet.style.setProperty('--pet-lift-angle', `${angle}deg`);
+      if (jumpAtlasReady && flight.vy > 0 && flight.vy < .45 && Math.abs(flight.vx) < .14 && maxY - flight.y < 16) setPose(38);
       position(flight.x, flight.y);
       flight.raf = requestAnimationFrame(step);
     };
     flight.raf = requestAnimationFrame(step);
+  };
+  const settleContact = () => {
+    // Keep the live lift/flight transform as the starting point; never render
+    // an upright standing pose between the hanging drawing and planted feet.
+    run('settle', settleSteps(), {done: finishPending});
+    pet.style.removeProperty('--pet-lift-angle');
   };
   const updateQuiet = () => {
     pet.classList.toggle('is-quiet', quiet);
@@ -918,6 +942,10 @@
       stopWalk(false);
       stopFlight();
       leaveFlow();
+      const box = pet.getBoundingClientRect();
+      drag.gripX = drag.x - box.left;
+      drag.gripY = drag.y - box.top;
+      drag.gripProgress = 0;
       cancelMotion();
       pendingAction = null;
       setMotion('dragging');
@@ -935,8 +963,12 @@
     drag.previousY = event.clientY;
     drag.previousT = event.timeStamp;
     const width = avatar.offsetWidth;
-    // Keep the raised jacket collar under the pointer while the body hangs below.
-    position(event.clientX - width * (pet.classList.contains('face-right') ? .52 : .48), event.clientY - width * .46);
+    // Slide from the actual grab point toward the collar as the pointer moves.
+    // Starting directly at the collar would jump by the original grab offset.
+    drag.gripProgress = Math.max(drag.gripProgress, Math.min(1, (Math.hypot(dx, dy) - 6) / 52));
+    const collarX = width * (pet.classList.contains('face-right') ? .52 : .48);
+    position(event.clientX - (drag.gripX + (collarX - drag.gripX) * drag.gripProgress),
+      event.clientY - (drag.gripY + (width * .46 - drag.gripY) * drag.gripProgress));
   });
   const endDrag = (event, cancelled = false) => {
     if (!drag || drag.id !== event.pointerId) return;
@@ -945,23 +977,22 @@
     const fresh = event.timeStamp - drag.previousT < 100;
     const velocity = {x: fresh ? drag.velocityX : 0, y: fresh ? drag.velocityY : 0};
     drag = null;
-    pet.style.removeProperty('--pet-lift-angle');
     if (!moved) return;
     lastDrag = performance.now();
     lastTap = -Infinity;
-    rest();
-    wake();
     userMoved = true;
     dockBand = null;
     if (!cancelled && animated() && Math.hypot(velocity.x, velocity.y) > .35) fling(velocity.x, velocity.y);
     else {
-      if (!cancelled) play('settle');
+      if (!cancelled && animated()) settleContact();
+      else { pet.style.removeProperty('--pet-lift-angle'); rest(); }
+      wake();
       save();
     }
   };
   avatar.addEventListener('pointerup', endDrag);
   avatar.addEventListener('pointercancel', event => endDrag(event, true));
-  avatar.addEventListener('lostpointercapture', endDrag);
+  avatar.addEventListener('lostpointercapture', event => endDrag(event, true));
   pet.querySelector('.pet-hide').addEventListener('click', () => { collapse(true); save(); restore.focus(); });
   restore.addEventListener('click', () => { collapse(false); save(); avatar.focus(); });
   avatar.addEventListener('keydown', event => {

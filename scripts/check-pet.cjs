@@ -123,7 +123,7 @@ async function main() {
     await test('idle yawn opens then closes the mouth before lowering the hand', {random: .63}, async page => {
       await page.clock.runFor(16000);
       const poses = await trace(page, async () => {}, 4100);
-      assert.deepEqual(poses, [20,25,8,9,46,9,47,21,20]);
+      assert.deepEqual(poses, [20,25,8,9,46,47,25,21,20]);
       assert.equal((await state(page)).motion, 'idle');
     });
     await test('a new gesture closes a yawn first and never shows a raised stretch arm', {random: .63}, async page => {
@@ -131,7 +131,7 @@ async function main() {
       assert.equal((await state(page)).motion, 'yawn');
       assert.equal((await state(page)).pose, 46);
       const poses = await trace(page, () => action(page, 'top'), 260);
-      assert.deepEqual(poses.slice(0, 3), [46,47,21]);
+      assert.deepEqual(poses, [46,47,25,21]);
       assert.ok(!poses.includes(27));
     });
     await test('the idle yawn finishes on existing poses if its atlas fails', {random: .63, noAtlas: 'yawn'}, async page => {
@@ -153,7 +153,7 @@ async function main() {
     });
     await test('interrupting a fist pump lowers the closed fist before the next action', {}, async page => {
       await action(page, 'cheer'); await page.clock.runFor(330);
-      const poses = await trace(page, () => action(page, 'read'), 300);
+      const poses = await trace(page, () => action(page, 'read'), 340);
       assert.deepEqual(poses, [49,48,21,20]);
       assert.equal((await state(page)).motion, 'read');
     });
@@ -166,10 +166,25 @@ async function main() {
       assert.deepEqual(poses, [20,23,4,24,5,6,5,7,5,24,4,23,20]);
       assert.equal((await state(page)).motion, 'idle');
     });
+    await test('closing an open book preserves its hand-off frames; the latest request wins', {}, async page => {
+      await action(page, 'read'); await page.clock.runFor(890);
+      assert.equal((await state(page)).pose, 5);
+      const poses = await trace(page, async () => {
+        await action(page, 'cheer'); await page.clock.runFor(60); await action(page, 'stretch');
+      }, 430);
+      assert.deepEqual(poses, [5,24,4,23,20]);
+      assert.equal((await state(page)).motion, 'stretch');
+    });
+    await test('interrupting a gaze blinks back to neutral before a new gesture', {}, async page => {
+      await action(page, 'top'); await page.clock.runFor(200);
+      assert.equal((await state(page)).pose, 44);
+      assert.deepEqual(await trace(page, () => action(page, 'read'), 200), [44,31,20]);
+      assert.equal((await state(page)).motion, 'read');
+    });
     await test('stretch lowers the arm through the correct poses and can recover into a jump', {}, async page => {
       const poses = await trace(page, () => action(page, 'stretch'), 3400);
-      assert.deepEqual(poses, [20,25,8,9,27,26,10,26,27,21,20]);
-      await action(page, 'stretch'); await page.clock.runFor(1600); assert.equal((await state(page)).pose, 10);
+      assert.deepEqual(poses, [20,25,8,9,47,27,26,10,26,27,21,20]);
+      await action(page, 'stretch'); await page.clock.runFor(1680); assert.equal((await state(page)).pose, 10);
       await action(page, 'jump'); assert.equal((await state(page)).motion, 'recovering');
       await page.clock.runFor(480); assert.equal((await state(page)).motion, 'jump');
       await page.clock.runFor(300); await action(page, 'read'); assert.equal((await state(page)).motion, 'jump');
@@ -181,15 +196,24 @@ async function main() {
       const corrected = async (ms, frame, anchor) => {
         await page.clock.runFor(ms);
         assert.equal((await state(page)).pose, frame);
-        const shift = parseFloat(await page.locator('.pet-sprite').evaluate(el => getComputedStyle(el).translate));
-        assert.ok(Math.abs(anchor + shift * 3.2 - 167.5) < 1);
+        const shift = parseFloat(await page.locator('.pet-sprite').evaluate(el => getComputedStyle(el).translate)) || 0;
+        assert.ok(Math.abs(anchor + shift * 3.2 - 168.5) < 1);
       };
-      await corrected(1130, 27, 134);
-      await corrected(200, 26, 145);
-      await corrected(220, 10, 159);
-      await corrected(650, 26, 145);
-      await corrected(240, 27, 134);
-      await corrected(290, 21, 156);
+      await corrected(1040, 47, 168.5);
+      await corrected(100, 27, 134.5);
+      await corrected(230, 26, 145.5);
+      await corrected(225, 10, 160);
+      await corrected(720, 26, 145.5);
+      await corrected(240, 27, 134.5);
+      await corrected(270, 21, 157);
+    });
+    await test('interrupting stretch while her hand is at her mouth puts the hand down first', {}, async page => {
+      await action(page, 'stretch'); await page.clock.runFor(1050);
+      assert.equal((await state(page)).pose, 47);
+      const poses = await trace(page, () => action(page, 'jump'), 290);
+      assert.deepEqual(poses, [47,25,21]);
+      assert.equal((await state(page)).motion, 'recovering');
+      await page.clock.runFor(135); assert.equal((await state(page)).motion, 'jump');
     });
     for (const [label, width, height, phone] of [['desktop', 1440, 1000, false], ['mobile', 390, 844, true]]) {
       await test(`${label}: planted takeoff, airborne arc, touch-down and recovery`, {width, height, phone}, async page => {
@@ -218,8 +242,8 @@ async function main() {
         await expectPose(65, 'land', 40);
         assert.equal(await page.locator('.pet-sprite').evaluate(el => el.style.backgroundPosition), '50% 100%');
         assert.ok(Math.abs(await lift()) < 1, 'The first contact pose starts at floor height');
-        await expectPose(40, 'land', 28);
-        await expectPose(65, 'recover', 41);
+        await expectPose(52, 'land', 28);
+        await expectPose(68, 'recover', 41);
         assert.ok(Math.abs(await lift()) < 1, 'Does not leave the floor again while straightening');
         await page.clock.runFor(250); assert.equal((await state(page)).motion, 'idle');
       });
@@ -268,7 +292,7 @@ async function main() {
     await test('sleep sequence / no automatic walking while asleep', {}, async page => {
       await action(page, 'nap'); assert.equal((await state(page)).pose, 25);
       await page.clock.runFor(600); assert.equal((await state(page)).pose, 16);
-      await page.clock.runFor(860); assert.equal((await state(page)).pose, 30);
+      await page.clock.runFor(880); assert.equal((await state(page)).pose, 30);
       await page.clock.runFor(1200); assert.equal((await state(page)).motion, 'sleeping');
       await page.clock.runFor(30000); assert.equal((await state(page)).pose, 18);
     });
@@ -408,9 +432,23 @@ async function main() {
       const p = await point(page); await page.mouse.move(p.x, p.y); await page.mouse.down();
       await page.clock.runFor(16); await page.mouse.move(p.x + 70, p.y - 100);
       await page.clock.runFor(16); await page.mouse.move(p.x + 110, p.y - 140); await page.mouse.up();
-      assert.equal((await state(page)).motion, 'flying'); await page.clock.runFor(6500);
+      assert.equal((await state(page)).motion, 'flying');
+      const poses = await trace(page, () => action(page, 'cheer'), 6500);
+      assert.deepEqual(poses.slice(0, poses.indexOf(40) + 1), poses.includes(38) ? [19,38,40] : [19,40]);
+      assert.deepEqual(poses.slice(poses.indexOf(40), poses.indexOf(48)), [40,28,41,20,21]);
       assert.equal((await state(page)).motion, 'idle');
       const box = await page.locator('#blog-pet').boundingBox(); assert.ok(Math.abs(box.y + box.height - 990) < 2);
+    });
+    await test('an off-center grab follows the pointer without snapping to the collar', {saved: placed}, async page => {
+      const pet = page.locator('#blog-pet'); const before = await pet.boundingBox();
+      const p = await point(page); p.y -= 21;
+      await page.mouse.move(p.x, p.y); await page.mouse.down();
+      await page.mouse.move(p.x + 7, p.y);
+      assert.equal((await state(page)).pose, 19);
+      const picked = await pet.boundingBox();
+      assert.ok(Math.abs(picked.y - before.y) < 2 && Math.abs(picked.x - before.x - 7) < 2);
+      await page.clock.runFor(170); await page.mouse.up();
+      assert.equal((await state(page)).pose, 40);
     });
     await test('collapse / restore / keyboard movement / click-through', {saved: placed}, async page => {
       await action(page, 'read'); await page.locator('.pet-hide').click();
@@ -442,7 +480,7 @@ async function main() {
       assert.equal((await state(page)).motion, 'read');
     });
     await test('waking during the new mid-crouch rises from that pose without sitting again', {}, async page => {
-      await action(page, 'nap'); await page.clock.runFor(1380);
+      await action(page, 'nap'); await page.clock.runFor(1295);
       assert.equal((await state(page)).pose, 43);
       const poses = await trace(page, () => action(page, 'read'), 680);
       assert.deepEqual(poses, [43,29,28,23,20]);
@@ -485,7 +523,7 @@ async function main() {
       for (const name of ['read', 'stretch']) {
         await page.evaluate(() => {
           window.poseTimes = [];
-          window.timingObserver = new MutationObserver(() => window.poseTimes.push(performance.now()));
+          window.timingObserver = new MutationObserver(() => window.poseTimes.push([performance.now(), Number(document.querySelector('#blog-pet').dataset.pose)]));
           window.timingObserver.observe(document.querySelector('#blog-pet'), {attributes: true, attributeFilter: ['data-pose']});
         });
         const began = await page.evaluate(() => performance.now());
@@ -493,10 +531,13 @@ async function main() {
         await page.clock.runFor(2000); assert.equal((await state(page)).motion, name, 'Do not rush through the gesture');
         await page.clock.runFor(2800); assert.equal((await state(page)).motion, 'idle');
         const times = await page.evaluate(() => { window.timingObserver.disconnect(); return window.poseTimes; });
-        for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] >= 160, `Too-short pose hold in ${name}`);
-        durations.push(times.at(-1) - began);
+        for (let i = 1; i < times.length; i++) {
+          const [time, frame] = times[i - 1];
+          assert.ok(times[i][0] - time >= (frame === 47 ? 90 : 160), `Too-short hold for ${name} pose ${frame}`);
+        }
+        durations.push(times.at(-1)[0] - began);
       }
-      assert.ok(durations[0] >= 3900 && durations[1] >= 2800, 'Reading and stretching keep deliberate recovery time');
+      assert.ok(durations[0] >= 3500 && durations[1] >= 2800, 'Reading and stretching keep deliberate recovery time');
     });
     await test('late callbacks do not compress the remaining poses into a catch-up burst', {}, async page => {
       await page.evaluate(() => {
@@ -515,6 +556,38 @@ async function main() {
       assert.equal(times.length, 12);
       for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] >= 180, 'A delayed pose must not shorten the next hold');
       assert.equal((await state(page)).motion, 'idle');
+    });
+    await test('a delayed stretch keeps its shoulder position until the matching arm pose changes', {clock: false}, async page => {
+      await page.evaluate(() => {
+        const original = window.setTimeout;
+        window.setTimeout = (callback, ms, ...args) => original(callback, ms === 720 ? 1450 : ms, ...args);
+      });
+      const scale = () => page.locator('.pet-visual').evaluate(el => {
+        const transform = getComputedStyle(el).transform;
+        return transform === 'none' ? 1 : new DOMMatrixReadOnly(transform).d;
+      });
+      await action(page, 'stretch');
+      await page.waitForFunction(() => document.querySelector('#blog-pet').dataset.pose === '10');
+      await page.waitForTimeout(960);
+      assert.equal((await state(page)).pose, 10);
+      assert.ok(Math.abs(await scale() - 1.025) < .004, 'Held peak shape must not recover ahead of the arm');
+      await page.waitForFunction(() => document.querySelector('#blog-pet').dataset.pose === '21');
+      assert.equal((await state(page)).pose, 21);
+      assert.ok(Math.abs(await scale() - 1) < .001, 'Shoulders finish recovering before neutral');
+    });
+    await test('small reactions retain distinct poses without lifting both feet', {}, async page => {
+      await action(page, 'quiet');
+      assert.deepEqual(await trace(page, () => action(page, 'quiet'), 600), [20,31,20]);
+      const pet = page.locator('#blog-pet');
+      const scroll = await page.evaluate(() => {
+        window.scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'});
+        document.dispatchEvent(new Event('scroll'));
+        return [scrollY, innerHeight, document.documentElement.scrollHeight];
+      });
+      assert.ok(scroll[0] > 400 && scroll[0] + scroll[1] >= scroll[2] - 120, `${scroll}`);
+      await page.clock.runFor(610);
+      assert.equal(await pet.getAttribute('data-motion'), 'nod');
+      assert.deepEqual(await trace(page, async () => {}, 500), [20,31,20]);
     });
     await test('missing transition atlas retains the same-style static fallback', {noAtlas: 'transitions'}, async page => {
       assert.equal(await page.locator('#blog-pet').evaluate(el => el.classList.contains('has-motions')), false);
