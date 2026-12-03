@@ -763,6 +763,44 @@ async function main() {
       assert.equal(await read(), all);
       return {all, filtered};
     }));
+    await group('Resource downloads stay in view on mobile and retain the desktop ledger', async () => {
+      const desktop = await withPage({width: 1440, height: 900}, true, async page => {
+        await visit(page, '/downloads/');
+        assert.equal(await page.getByRole('columnheader').count(), 6);
+        assert.equal(await page.locator('.resource-cards').isVisible(), false);
+        await noOverflow(page, 'Desktop resource ledger');
+        await page.screenshot({path: path.join(qa, 'desktop-resource-ledger.png')});
+        return page.locator('.resource-table .resource-action').evaluateAll(links => links.map(link => link.getAttribute('href')));
+      });
+      assert.equal(desktop.length, 5);
+      for (const width of [320, 390]) await withPage({width, height: 844}, width !== 320, async page => {
+        await visit(page, '/downloads/');
+        assert.equal(await page.getByRole('table').count(), 0, 'Hidden desktop table must not be in the mobile accessibility tree');
+        const list = page.getByRole('list', {name: '公开资源'});
+        const actions = list.locator('.resource-action');
+        assert.deepEqual(await actions.evaluateAll(links => links.map(link => link.getAttribute('href'))), desktop);
+        assert.equal(await list.locator('.resource-card-source a').count(), desktop.length);
+        assert.deepEqual(await list.locator('code').allTextContents(), desktop);
+        for (const link of await actions.all()) {
+          const bounds = await link.boundingBox();
+          assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= width, 'Every action fits without horizontal scroll');
+          assert.ok(bounds.height >= 44, 'Resource action retains a full touch target');
+        }
+        const training = list.getByRole('link', {name: '下载文件：train.py', exact: true});
+        assert.deepEqual(await actions.last().evaluate(el => [el.target, el.rel]), ['_blank', 'noopener']);
+        await noOverflow(page, `Mobile ${width}px resource index`);
+        await page.screenshot({path: path.join(qa, `mobile-${width}-resource-cards.png`)});
+        await training.focus();
+        await page.keyboard.press('Tab');
+        assert.ok(await list.locator('.resource-card-source a').first().evaluate(el => el === document.activeElement), 'The next focus stop is the source article of the same resource');
+        if (width === 390) {
+          const [download] = await Promise.all([page.waitForEvent('download'), training.tap()]);
+          assert.equal(download.suggestedFilename(), 'train.py');
+          assert.equal(await download.failure(), null);
+        }
+      });
+      return {resources: desktop.length, mobileWidths: [320, 390]};
+    });
     await group('Four project covers decode; three renewed images match detail Open Graph images', () => withPage({width: 1440, height: 1000}, true, async page => {
       await visit(page, '/projects/');
       assert.equal(await page.locator('.project-list-item').count(), 4);

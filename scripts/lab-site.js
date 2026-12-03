@@ -179,23 +179,38 @@ const renderResourceHub = posts => {
       .map(item => ({ ...item, post }))
   );
 
-  const rows = resources.map((resource, index) => {
+  const entries = resources.map((resource, index) => {
     const external = String(resource.href).startsWith("http");
-    return `<tr class="lab-resources__row"><td>${String(index + 1).padStart(2, "0")}</td>
-      <th scope="row">${escapeHtml(resource.label)}<small class="resource-kind">${escapeHtml(resource.kind || "FILE")}</small></th>
-      <td class="resource-source"><a href="${escapeHtml(postPath(resource.post))}">${escapeHtml(resource.post.title)}</a></td>
-      <td><code>${escapeHtml(resource.href)}</code></td>
-      <td class="resource-purpose">${escapeHtml(resource.description || "项目材料")}</td>
-      <td><a class="resource-action" href="${escapeHtml(resource.href)}"${external ? ' target="_blank" rel="noopener"' : " download"}>${external ? "打开仓库 ↗" : "下载文件 ↓"}</a></td></tr>`;
-  }).join("");
+    const href = escapeHtml(resource.href);
+    const label = escapeHtml(resource.label);
+    const kind = escapeHtml(resource.kind || "FILE");
+    const number = String(index + 1).padStart(2, "0");
+    const purpose = escapeHtml(resource.description || "项目材料");
+    const source = `<a href="${escapeHtml(postPath(resource.post))}">${escapeHtml(resource.post.title)}</a>`;
+    const verb = external ? "打开仓库" : "下载文件";
+    const action = `<a class="resource-action" href="${href}"${external ? ' target="_blank" rel="noopener"' : " download"} aria-label="${verb}：${label}">${verb} <span aria-hidden="true">${external ? "↗" : "↓"}</span></a>`;
+    return {href, label, kind, number, purpose, source, action};
+  });
+  const rows = entries.map(({href, label, kind, number, purpose, source, action}) =>
+    `<tr class="lab-resources__row"><td>${number}</td>
+      <th scope="row">${label}<small class="resource-kind">${kind}</small></th>
+      <td class="resource-source">${source}</td>
+      <td><code>${href}</code></td><td class="resource-purpose">${purpose}</td><td>${action}</td></tr>`
+  ).join("");
+  const cards = entries.map(({href, label, kind, number, purpose, source, action}) =>
+    `<li><article class="resource-card"><header><span class="resource-card-number" aria-hidden="true">${number}</span>
+      <div><h2>${label}</h2><span class="resource-kind">${kind}</span></div>${action}</header>
+      <p>${purpose}</p><p class="resource-card-source">来源文章：${source}</p><code>${href}</code>
+    </article></li>`
+  ).join("");
 
   return `<div class="lab-resources">
     <header class="lab-resources__hero"><span>BUILD ARTIFACTS / DOWNLOADS</span><h1>资源与公开材料。</h1>
       <p>文章里真正使用或公开的脚本、配置与项目入口集中放在这里，并保留它们来自哪篇记录。</p>
       <strong>${resources.length.toString().padStart(2, "0")} ITEMS AVAILABLE</strong></header>
-    <p class="resource-table-hint" id="resource-table-hint">↔ 左右滑动表格，查看完整路径、用途和下载入口。</p>
-    <div class="resource-table-wrap" tabindex="0" role="region" aria-label="五项真实公开资源" aria-describedby="resource-table-hint">
-      <table class="resource-table"><caption>按来源文章收录 · ${resources.length} 项真实材料</caption>
+    <ol class="resource-cards" role="list" aria-label="公开资源">${cards}</ol>
+    <div class="resource-table-wrap" tabindex="0" role="region" aria-labelledby="resource-table-caption">
+      <table class="resource-table"><caption id="resource-table-caption">按来源文章收录 · ${resources.length} 项真实材料</caption>
       <thead><tr><th scope="col">#</th><th scope="col">资源文件 / 项目</th><th scope="col">来源文章</th><th scope="col">文件路径 / 地址</th><th scope="col">用途</th><th scope="col">获取</th></tr></thead>
       <tbody>${rows}</tbody></table></div></div>`;
 
