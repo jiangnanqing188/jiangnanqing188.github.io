@@ -24,6 +24,8 @@
 .blog-pet:is([data-pose="21"], [data-pose="25"]) .pet-sprite { translate: 3.59% 0; }
 .blog-pet:is([data-pose="22"], [data-pose="26"]) .pet-sprite { translate: 7.19% 0; }
 .blog-pet:is([data-pose="23"], [data-pose="27"]) .pet-sprite { translate: 10.63% 0; }
+.blog-pet[data-pose="17"] .pet-sprite { translate: 11.25% 0; }
+.blog-pet[data-pose="18"] .pet-sprite { translate: 0 1.56%; }
 .blog-pet[data-pose="29"] .pet-sprite { translate: 2.97% 0; }
 .blog-pet[data-pose="30"] .pet-sprite { translate: 7.81% 0; }
 .blog-pet[data-pose="31"] .pet-sprite { translate: 9.84% 0; }

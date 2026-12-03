@@ -253,6 +253,48 @@
     {name: 'yawn', ready: false},
     {name: 'cheer', ready: false}
   ];
+  const FRAME_MS = 1000 / 48;
+  const SMOOTH_COLUMNS = 8;
+  // [start pose, end pose, number of distinct inbetweens]. The atlas builder
+  // reads this table too. Both directions use the same drawings, in reverse.
+  const SMOOTH_EDGES = {
+    "read": [[20,23,7], [23,4,10], [4,24,9], [24,5,10], [5,6,10], [5,7,11]],
+    "stretch": [[20,25,7], [25,8,8], [8,9,14], [9,47,14], [47,27,4], [9,27,14], [27,26,11], [26,10,11], [27,21,12], [21,20,8], [47,25,5], [9,25,5], [25,21,5]],
+    "nap": [[20,25,3], [25,8,3], [8,16,9], [16,42,9], [16,23,9], [42,28,6], [23,28,6], [28,29,6], [29,43,6], [43,30,5], [29,30,6], [30,17,6], [17,18,7], [23,20,6], [25,21,5], [21,20,6]]
+  };
+  const smoothAtlases = {};
+  let inbetween;
+  for (const [name, pairs] of Object.entries(SMOOTH_EDGES)) {
+    const edges = new Map();
+    let offset = 0;
+    for (const [a, b, count] of pairs) {
+      const edge = {a, b, count, offset};
+      edges.set(`${a}:${b}`, edge);
+      edges.set(`${b}:${a}`, edge);
+      offset += count;
+    }
+    smoothAtlases[name] = {name, edges, rows: Math.ceil(offset / SMOOTH_COLUMNS), ready: false};
+  }
+  const smoothUrl = name => `/img/pet/field-notes/${name}-48.webp`;
+  const smoothAtlas = name => smoothAtlases[name === 'napping' || name === 'waking' ? 'nap' : name];
+  const loadSmooth = atlas => {
+    if (!atlas || atlas.requested) return;
+    atlas.requested = true;
+    const image = new Image();
+    image.src = smoothUrl(atlas.name);
+    image.decode().then(() => { atlas.ready = true; }, () => {});
+  };
+  const paintInbetween = (atlas, edge, cell) => {
+    if (inbetween?.edge === edge && inbetween.cell === cell) return;
+    inbetween = {atlas, edge, cell};
+    const index = edge.offset + cell - 1;
+    sprite.style.backgroundImage = `url('${smoothUrl(atlas.name)}')`;
+    sprite.style.backgroundSize = `${SMOOTH_COLUMNS * 100}% ${atlas.rows * 100}%`;
+    sprite.style.backgroundPosition = `${index % SMOOTH_COLUMNS * 100 / (SMOOTH_COLUMNS - 1)}% ${Math.floor(index / SMOOTH_COLUMNS) * 100 / (atlas.rows - 1)}%`;
+    // The atlas already has the shoe correction baked into the pixel data.
+    sprite.style.translate = 'none';
+    sprite.dataset.inbetween = `${atlas.name}:${edge.a}:${edge.b}:${cell}`;
+  };
   const paintPose = (layer, frame) => {
     if (frame >= 44) {
       const index = frame - 44;
@@ -282,10 +324,15 @@
   // One opaque pose only: even a 32ms old/new overlap produced double outlines.
   // Continuity comes from the authored inbetweens and their hold time, not fades.
   const setPose = frame => {
-    if (frame === pose) return;
+    if (frame === pose && !inbetween) return;
+    if (inbetween) {
+      inbetween = null;
+      sprite.style.removeProperty('translate');
+      delete sprite.dataset.inbetween;
+    }
     pose = frame;
     paintPose(sprite, frame);
-    pet.dataset.pose = String(frame);
+    if (pet.dataset.pose !== String(frame)) pet.dataset.pose = String(frame);
   };
   const setMotion = name => {
     motion = name;
@@ -313,7 +360,9 @@
     setPose(REST_POSE);
   };
   // Each step is [pose, milliseconds, phase, optional transform, easing].
-  const run = (name, steps, {end = 'idle', done} = {}) => {
+  const run = (name, steps, {end = 'idle', done, smooth = smoothAtlas(name)} = {}) => {
+    const interrupted = inbetween;
+    loadSmooth(smooth);
     let from = cancelMotion();
     const token = motionToken;
     setMotion(name);
@@ -360,23 +409,79 @@
       motionRaf = requestAnimationFrame(tick);
       return;
     }
-    // A delayed callback holds both the drawing and its transform endpoint.
-    // Never run the torso ahead of the hand, book or settled feet.
+    const edgeBetween = (a, b) => decodedAtlases === 2 && smooth?.ready && smooth.edges.get(`${a}:${b}`);
+    const advance = (atlas, edge, duration, began, nextCell, next) => {
+      const endsAt = began + duration;
+      const tick = now => {
+        if (token !== motionToken || now >= endsAt) return;
+        if (now >= began) {
+          const drawing = nextCell(Math.floor((now - began) / FRAME_MS));
+          if (drawing > 0 && drawing <= edge.count) paintInbetween(atlas, edge, drawing);
+        }
+        motionRaf = requestAnimationFrame(tick);
+      };
+      motionRaf = requestAnimationFrame(tick);
+      motionTimer = setTimeout(() => { if (token === motionToken) next(); }, Math.max(0, endsAt - performance.now()));
+    };
+    // During a reading or breathing hold there are no sprite writes. Follow a
+    // real-time clock only for the moving part, then land on the anchor drawing.
     let index = 0;
     const step = () => {
       if (token !== motionToken) return;
+      cancelAnimationFrame(motionRaf);
       if (index === steps.length) { finish(); return; }
       const current = steps[index++];
+      const [frame, ms, , target = 'none', easing = 'ease-out'] = current;
       show(current);
-      const [, ms, , target = 'none', easing = 'ease-out'] = current;
       if (from !== target) {
         bodyAnimation?.cancel();
         bodyAnimation = visual.animate([{transform: from}, {transform: target}], {duration: ms, easing, fill: 'both'});
         from = target;
       }
-      motionTimer = setTimeout(step, current[1]);
+      const edge = edgeBetween(frame, steps[index]?.[0]);
+      if (!edge) { motionTimer = setTimeout(step, ms); return; }
+      const slots = Math.min(edge.count, Math.max(1, Math.floor(ms / FRAME_MS) - 1));
+      const duration = slots * FRAME_MS;
+      const beginsAt = performance.now() + ms - duration;
+      motionTimer = setTimeout(() => {
+        if (token !== motionToken) return;
+        advance(smooth, edge, duration, beginsAt, i => {
+          const cell = Math.min(edge.count, Math.round((i + 1) * (edge.count + 1) / (slots + 1)));
+          return frame === edge.a ? cell : edge.count + 1 - cell;
+        }, step);
+      }, Math.max(0, ms - duration - FRAME_MS));
     };
-    step();
+    const start = () => {
+      cancelAnimationFrame(motionRaf);
+      const [first, ms, phase] = steps[0];
+      const edge = edgeBetween(pose, first);
+      if (!edge) { step(); return; }
+      // When putting the book/arm away from a held pose, spend part of the
+      // first hold getting there instead of cutting directly to that pose.
+      const slots = Math.min(edge.count, 3);
+      const elapsed = slots * FRAME_MS;
+      const direction = pose === edge.a ? 1 : -1;
+      pet.dataset.phase = phase || 'recover';
+      steps = [[first, ms - elapsed / 2, phase, ...steps[0].slice(3)], ...steps.slice(1)];
+      advance(smooth, edge, elapsed, performance.now(), i => {
+        const cell = Math.round((i + 1) * (edge.count + 1) / (slots + 1));
+        return direction === 1 ? cell : edge.count + 1 - cell;
+      }, step);
+    };
+    if (!interrupted || !smooth?.ready) { start(); return; }
+    // A click in the middle of a drawing sequence continues to the requested
+    // anchor if it is on this edge; otherwise rewind to the last anchor first.
+    const {atlas, edge, cell} = interrupted;
+    const first = steps[0][0];
+    const anchor = first === edge.a || first === edge.b ? first : pose;
+    const endCell = anchor === edge.a ? 0 : edge.count + 1;
+    const direction = Math.sign(endCell - cell);
+    if (from !== 'none') visual.style.transform = from;
+    advance(atlas, edge, Math.abs(endCell - cell) * FRAME_MS, performance.now(), i => cell + direction * i, () => {
+      visual.style.removeProperty('transform');
+      setPose(anchor);
+      start();
+    });
   };
   // Both atlases must decode before replacing the neutral fallback. The rest
   // image is exactly the first cell of the transition sheet.
@@ -445,8 +550,12 @@
     if (['walk-start', 'walking', 'walk-stop'].includes(motion)) {
       return pose === REST_POSE ? [] : walkRecovery();
     }
+    if (inbetween && pose === REST_POSE && ['read', 'stretch'].includes(motion)) {
+      return [[REST_POSE, 40, 'recover']];
+    }
     if (motion === 'read' && pose !== REST_POSE) {
       const closing = [[24, 125, 'recover'], [4, 100, 'recover'], [23, 100, 'recover'], [20, 95, 'recover']];
+      if (smoothAtlases.read.ready && [6, 7].includes(pose)) return [[5, 95, 'recover'], ...closing];
       return pose === 23 ? closing.slice(2) : pose === 4 ? closing.slice(1) : closing;
     }
     if ((motion === 'yawn' && [25, 8, 9, 46, 47].includes(pose))
@@ -510,7 +619,7 @@
     if (!animated()) { rest(); return; }
     if (recovery.length) {
       pendingAction = name;
-      run('recovering', recovery, {done: finishPending});
+      run('recovering', recovery, {done: finishPending, smooth: smoothAtlas(motion)});
       return;
     }
     if (name === 'stroll') { rest(); wander(); return; }
@@ -592,7 +701,8 @@
       setPose(18);
       return;
     }
-    run('napping', [[25, 160, 'drowsy'], [8, 285, 'drowsy'], [16, 405, 'drowsy'],
+    const intro = smoothAtlases.nap.ready ? [[20, 80, 'drowsy'], [25, 80, 'drowsy']] : [[25, 160, 'drowsy']];
+    run('napping', [...intro, [8, 285, 'drowsy'], [16, 405, 'drowsy'],
       [napAtlasReady ? 42 : 23, 145, 'crouch'], [28, 150, 'crouch'], [29, 135, 'crouch'],
       ...(napAtlasReady ? [[43, 115, 'crouch']] : []), [30, 145, 'sit', 'scale(1.01, .982)'],
       [17, 320, 'sit'], [18, 420, 'doze']], {end: 'sleeping'});
@@ -612,7 +722,9 @@
     const mid = [[29, 130, 'stand'], ...shallow];
     const deep = napAtlasReady ? [[43, 90, 'stand'], ...mid] : mid;
     const rise = [[30, 125, 'stand', 'scale(1.008, .99)'], ...deep];
-    const steps = [17, 18].includes(pose) ? [[17, 135, 'sit'], ...rise]
+    const steps = pose === REST_POSE ? [[REST_POSE, 40, 'recover']]
+      : pose === 18 && smoothAtlases.nap.ready ? [[18, 125, 'sit'], [17, 135, 'sit'], ...rise]
+      : [17, 18].includes(pose) ? [[17, 135, 'sit'], ...rise]
       : pose === 30 ? rise
       : pose === 43 ? deep
       : pose === 29 ? mid
@@ -811,6 +923,11 @@
       placeBubble();
     }
   });
+  const prepareMenuMotion = event => {
+    if (animated()) loadSmooth(smoothAtlas(event.target.closest('[data-pet-action]')?.dataset.petAction));
+  };
+  menu.addEventListener('pointerover', prepareMenuMotion);
+  menu.addEventListener('focusin', prepareMenuMotion);
   menu.addEventListener('click', event => {
     const action = event.target.closest('[data-pet-action]')?.dataset.petAction;
     if (!action) return;
