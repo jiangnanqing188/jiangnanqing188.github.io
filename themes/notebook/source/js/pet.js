@@ -250,7 +250,8 @@
   const animated = () => !quiet && !reducedMotion.matches;
   const gestureAtlases = [
     {name: 'look', ready: false},
-    {name: 'yawn', ready: false}
+    {name: 'yawn', ready: false},
+    {name: 'cheer', ready: false}
   ];
   const paintPose = (layer, frame) => {
     if (frame >= 44) {
@@ -429,8 +430,7 @@
     shrug: {steps: [[21, 240], [22, 380], [21, 300], [20, 320, 'recover']],
       keys: [{transform: 'rotate(2deg)'}, {transform: 'rotate(-2deg)'}]},
     perk: {steps: [[20, 950]], keys: [{transform: 'translateY(-4px)'}, {transform: 'translateY(-1px)'}]},
-    cheer: {steps: [[21, 180, 'prepare'], [0, 200], [3, 750], [1, 220], [22, 180], [21, 180], [20, 240, 'recover']],
-      keys: [{transform: 'translateY(-4px)'}, {transform: 'translateY(-1px)'}]},
+    cheer: {steps: [[21, 105, 'prepare'], [48, 145, 'prepare'], [49, 470], [48, 140, 'recover'], [21, 115, 'recover'], [20, 190, 'recover']]},
     settle: {steps: [[28, 110, 'land'], [23, 130, 'recover'], [20, 220, 'recover']],
       keys: [{transform: 'translateY(2px) scale(1.025, .97)'}, {transform: 'translateY(-1px)'}]},
     jump: {steps: [[20, 45, 'prepare', 'scale(1.008, .986)', 'ease-out'],
@@ -455,6 +455,8 @@
       return [[gestureAtlases[1].ready ? 47 : 25, 140, 'recover'], [21, 115, 'recover']];
     }
     if ([8, 9, 10, 11, 25, 26, 27].includes(pose)) return [[27, 160, 'recover'], [21, 140, 'recover'], [20, 140, 'recover']];
+    if (pose === 49) return [[48, 125, 'recover'], [21, 115, 'recover']];
+    if (pose === 48) return [[21, 115, 'recover']];
     if ([0, 1, 2, 3, 22].includes(pose)) return [[22, 110, 'recover'], [21, 100, 'recover']];
     if (pose === 21) return [[21, 100, 'recover']];
     return [];
@@ -512,6 +514,9 @@
       : name === 'look-around' && !gestureAtlases[0].ready ? [[20, 200], [31, 90], [20, 170]] : action.steps;
     if (name === 'yawn' && !gestureAtlases[1].ready) {
       steps = [[20, 90, 'prepare'], [25, 160], [8, 220], [9, 570], [25, 190, 'recover'], [21, 160, 'recover'], [20, 200, 'recover']];
+    }
+    if (name === 'cheer' && !gestureAtlases[2].ready) {
+      steps = [[21, 105, 'prepare'], [22, 145, 'prepare'], [10, 470], [22, 140, 'recover'], [21, 115, 'recover'], [20, 190, 'recover']];
     }
     run(name, steps, {keys: action.keys, done: name === 'jump' ? finishPending : undefined});
   };

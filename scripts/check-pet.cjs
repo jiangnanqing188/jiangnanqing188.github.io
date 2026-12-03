@@ -87,7 +87,7 @@ async function main() {
   try {
     browser = await chromium.launch({headless: true, executablePath: process.env.CHROME_PATH || '/opt/google/chrome/chrome', args: ['--no-sandbox']});
     await test('atlas / alpha / payload', {}, async page => {
-      for (const [name, width, height, limit] of [['actions', 1280, 1600, 650000], ['transitions', 1280, 1280, 500000], ['jump-contacts', 960, 640, 190000], ['nap', 640, 320, 65000], ['look', 640, 320, 85000], ['yawn', 640, 320, 85000]]) {
+      for (const [name, width, height, limit] of [['actions', 1280, 1600, 650000], ['transitions', 1280, 1280, 500000], ['jump-contacts', 960, 640, 190000], ['nap', 640, 320, 65000], ['look', 640, 320, 85000], ['yawn', 640, 320, 85000], ['cheer', 640, 320, 85000]]) {
         assert.ok(fs.statSync(path.join(root, `img/pet/field-notes/${name}.webp`)).size < limit);
         assert.deepEqual(await page.evaluate(async name => {
           const img = new Image(); img.src = `/img/pet/field-notes/${name}.webp`; await img.decode();
@@ -137,6 +137,28 @@ async function main() {
     await test('the idle yawn finishes on existing poses if its atlas fails', {random: .63, noAtlas: 'yawn'}, async page => {
       await page.clock.runFor(16000);
       assert.deepEqual(await trace(page, async () => {}, 4100), [20,25,8,9,25,21,20]);
+      assert.equal((await state(page)).motion, 'idle');
+    });
+    await test('cheer pumps a closed fist once and shows the heart only at the peak', {}, async page => {
+      const heart = () => page.locator('.pet-heart').evaluate(el => getComputedStyle(el).animationName);
+      await action(page, 'cheer');
+      assert.equal(await heart(), 'none');
+      await page.clock.runFor(290);
+      assert.equal((await state(page)).pose, 49);
+      assert.equal(await heart(), 'pet-heart');
+      const poses = await trace(page, async () => {}, 1000);
+      assert.deepEqual(poses, [49,48,21,20]);
+      assert.equal(await heart(), 'none');
+      assert.equal((await state(page)).motion, 'idle');
+    });
+    await test('interrupting a fist pump lowers the closed fist before the next action', {}, async page => {
+      await action(page, 'cheer'); await page.clock.runFor(330);
+      const poses = await trace(page, () => action(page, 'read'), 300);
+      assert.deepEqual(poses, [49,48,21,20]);
+      assert.equal((await state(page)).motion, 'read');
+    });
+    await test('cheer atlas failure uses a raised fist rather than a wave', {noAtlas: 'cheer'}, async page => {
+      assert.deepEqual(await trace(page, () => action(page, 'cheer'), 1700), [20,21,22,10,22,21,20]);
       assert.equal((await state(page)).motion, 'idle');
     });
     await test('reading has opening and closing inbetweens', {}, async page => {
