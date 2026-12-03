@@ -55,7 +55,9 @@ const projectAlt = project => `${project.title}封面${project.id === 'ruikang' 
 // these renderers keep the original data, link destinations and native controls.
 const projectCoverLink = (project, {wide = false, lazy = true, label}) => `
   <a class="project-cover" href="${projectUrl(project)}">
+    ${wide?'<picture><source media="(max-width: 760px)" srcset="/img/workshop/ruikang-blueprint.webp" width="1672" height="941">':''}
     <img src="${wide ? '/img/fieldnotes/project-banner-ac71989ce5.webp' : projectCover(project)}" alt="${esc(projectAlt(project))}" width="${wide ? 2172 : 1200}" height="${wide ? 724 : 675}"${lazy ? ' loading="lazy"' : ''}>
+    ${wide?'</picture>':''}
     <span class="image-tag">${esc(label)}</span>
     <span class="project-cover-tab" aria-hidden="true">${icon('arrow')}</span>
   </a>`;
@@ -121,6 +123,14 @@ function postCard(p, base = '', filter = false) {
     <div class="post-card-body"><div class="card-meta"><time datetime="${p.date}">${p.date.replaceAll('-','.')}</time><span>LOG ${p.id}</span></div><h3><a href="${postUrl(p,base)}">${esc(p.title)}</a></h3><p>${esc(p.description)}</p><div class="card-bottom"><span>${esc((p.tags||[]).slice(0,2).join(' / '))}</span><a href="${postUrl(p,base)}" aria-label="阅读${esc(p.title)}">阅读全文 ↗︎</a></div></div>
   </article>`;
 }
+  const homeProject = (p, lead = false) => `<article class="selected-project${lead?' selected-project-lead':''}">
+    ${projectCoverLink(p,{wide:lead,label:`${p.code} · 概念插画`})}
+    <div class="selected-project-copy">
+      <h3><a href="${projectUrl(p)}">${esc(p.title)}</a></h3>
+      ${lead?`<span class="result-ticket">${esc(p.result)}</span>`:''}
+      <p>${esc(p.summary)}</p><div class="role-line">${icon('user')}<span>本人角色</span>${esc(p.role)}</div>
+      <div class="selected-project-links"><a class="text-link" href="${projectUrl(p)}">项目档案 ↗</a>${lead&&featured?`<a class="text-link" href="${postUrl(featured)}">阅读复盘 →</a>`:''}</div>
+    </div></article>`;
   const renderHome = () => `
 <section class="lab-hero">
   <div class="hero-copy">
@@ -146,15 +156,18 @@ function postCard(p, base = '', filter = false) {
     </details>
   </figure>
 </section>
-<section class="result-strip" aria-label="团队结果与站内记录">
-  <strong>团队参赛成果 <span aria-hidden="true">／</span></strong>
-  <a href="${esc(agricultureAward.href)}">${icon('medal')}<span>${esc(agricultureAward.project)} · ${esc(agricultureAward.result)}</span></a>
-  <a href="/projects/">${icon('layers')}<b>${projects.length}</b> 个项目档案</a>
-  <a href="/archives/">${icon('file')}<b>${posts.length}</b> 篇技术手记</a>
-</section>
 <section class="selected-projects" aria-labelledby="selected-title">
-  <div class="section-title"><div><span class="eyebrow">SELECTED PROJECTS</span><h2 id="selected-title">从赛场，带回来的东西。</h2></div><a class="text-link" href="/projects/">全部项目 ↗</a></div>
-  <div class="selected-project-grid">${projects.slice(0,3).map((p,i)=>`<article class="selected-project${i===0?' selected-project-lead':''}">${projectCoverLink(p,{wide:i===0,label:`${p.code} · 概念插画`})}<div class="selected-project-copy"><div class="project-lead-heading"><h3><a href="${projectUrl(p)}">${esc(p.title)}</a></h3>${i===0?`<span class="result-ticket">${esc(p.result)}</span>`:''}</div><p>${esc(p.summary)}</p><div class="role-line">${icon('user')}<span>本人角色</span>${esc(p.role)}</div><a class="text-link" href="${projectUrl(p)}">项目档案 ↗</a>${i===0&&featured?`<a class="text-link" href="${postUrl(featured)}">阅读复盘 →</a>`:''}</div></article>`).join('')}</div>
+  <div class="home-feature-spread">
+    <section class="result-strip" aria-label="团队结果与站内记录">
+      <strong>团队参赛成果 <span aria-hidden="true">／</span></strong>
+      <a href="${esc(agricultureAward.href)}">${icon('medal')}<span>${esc(agricultureAward.project)} · ${esc(agricultureAward.result)}</span></a>
+      <a href="/projects/">${icon('layers')}<b>${projects.length}</b> 个项目档案</a>
+      <a href="/archives/">${icon('file')}<b>${posts.length}</b> 篇技术手记</a>
+    </section>
+    <div class="section-title"><div><span class="eyebrow">SELECTED PROJECTS</span><h2 id="selected-title">从赛场，带回来的东西。</h2></div><a class="text-link" href="/projects/">全部项目 ↗</a></div>
+    ${homeProject(representative,true)}
+  </div>
+  <div class="selected-project-grid">${projects.filter(p=>p!==representative).slice(0,2).map(p=>homeProject(p)).join('')}</div>
 </section>
 <div class="home-layout"><div class="home-main">
   <section class="home-featured"><div class="section-title"><div><span class="eyebrow">FEATURED NOTE</span><h2>值得展开的一次复盘</h2></div><span class="section-index">01</span></div><article class="feature-note"><a class="cover" href="${postUrl(featured)}"><img src="${asset(featured.cover)}" width="1200" height="675" alt="${esc(featureTitle)}封面，AI 概念插画" loading="lazy"></a><div class="feature-copy"><div class="feature-meta"><span class="category">${esc(featured.category)}</span><time datetime="${featured.date}">${featured.date.replaceAll('-','.')}</time></div><h2><a href="${postUrl(featured)}">${esc(featureTitle)}</a></h2><p>${esc(featured.description)}</p><a class="text-link" href="${postUrl(featured)}">进入完整复盘 ↗</a></div></article></section>

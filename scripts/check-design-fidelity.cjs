@@ -798,6 +798,43 @@ async function main() {
       assert.equal(await read(), all);
       return {all, filtered};
     }));
+    await group('Home feature spread keeps images whole, ink readable and links native', async () => {
+      const scopes = [[320, false, false], [390, false, true], [390, true, true], [900, false, true], [1440, false, true], [1440, true, true]];
+      const evidence = [];
+      for (const [width, dark, js] of scopes) await withPage({width, height: 950}, js, async page => {
+        await visit(page, '/');
+        if (dark) { await page.locator('[data-theme-toggle]').click(); await stableDarkTheme(page); }
+        const spread = page.locator('.home-feature-spread');
+        const art = spread.locator('.project-cover img');
+        await art.evaluate(async img => { img.loading = 'eager'; await img.decode(); });
+        const artwork = await art.evaluate(img => {
+          const box = img.getBoundingClientRect();
+          return {src: new URL(img.currentSrc).pathname, fit: getComputedStyle(img).objectFit,
+            ratioError: Math.abs(box.width / box.height - img.naturalWidth / img.naturalHeight)};
+        });
+        assert.equal(artwork.src, width <= 760 ? projectImages.ruikang : '/img/fieldnotes/project-banner-ac71989ce5.webp');
+        assert.equal(artwork.fit, 'contain');
+        assert.ok(artwork.ratioError < .02, 'Responsive art should use its original aspect ratio');
+        assert.equal(await spread.locator('.result-ticket').innerText(), '全国总决赛一等奖');
+        assert.equal(await spread.getByRole('link', {name:'项目档案 ↗', exact:true}).getAttribute('href'), '/projects/ruikang/');
+        assert.match(await spread.getByRole('link', {name:'阅读复盘', exact:false}).getAttribute('href'), /睿抗赛94分复盘/);
+        await noOverflow(page, `Home spread at ${width}px`);
+        const contrast = await spread.evaluate(el => {
+          const luma = color => color.match(/\d+/g).slice(0, 3).map(i => Number(i)/255)
+            .map(i => i <= .04045 ? i/12.92 : ((i+.055)/1.055)**2.4).reduce((sum, n, i) => sum+n*[.2126,.7152,.0722][i], 0);
+          const ground = luma(getComputedStyle(el).backgroundColor);
+          return [...el.querySelectorAll('h2,h3,p,.eyebrow,.result-ticket,.role-line,.role-line>span,.result-strip a,.text-link')].map(item => {
+            const ink = luma(getComputedStyle(item).color);
+            return (Math.max(ground,ink)+.05)/(Math.min(ground,ink)+.05);
+          });
+        });
+        assert.ok(Math.min(...contrast) >= 4.5, `Lowest text contrast at ${width}px: ${Math.min(...contrast)}`);
+        await spread.evaluate(el => scrollBy({top: el.getBoundingClientRect().top - document.querySelector('.site-header').offsetHeight - 16, behavior: 'instant'}));
+        await page.screenshot({path: path.join(qa, `home-spread-${width}-${dark?'dark':'light'}.png`)});
+        evidence.push({width,dark,js,asset:artwork.src,minimumContrast: Math.min(...contrast)});
+      });
+      return evidence;
+    });
     await group('Resource downloads stay in view on mobile and retain the desktop ledger', async () => {
       const desktop = await withPage({width: 1440, height: 900}, true, async page => {
         await visit(page, '/downloads/');
