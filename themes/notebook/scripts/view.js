@@ -163,7 +163,8 @@ function postCard(p, base = '', filter = false) {
 
   const projectPicker = () => `<section class="project-picker" aria-labelledby="project-picker-title" hidden>
   <header class="project-picker-head"><h2 id="project-picker-title">翻看项目封面</h2><span>AI 概念插画 · 非现场照片</span></header>
-  <div class="project-picker-strip" role="group" aria-label="选择预览项目">${projects.map((p,i)=>`<button type="button" class="project-picker-frame" aria-label="${esc(p.title)}" aria-pressed="${i===0}" data-project-title="${esc(p.title)}" data-project-role="${esc(p.role)}" data-project-href="${projectUrl(p)}"><img src="${projectCover(p)}" alt="" width="1200" height="675"${i===0?'':' loading="lazy"'}><span aria-hidden="true">${String(i+1).padStart(2,'0')}</span></button>`).join('')}</div>
+  <div class="project-picker-strip" aria-hidden="true">${projects.map((p,i)=>`<div class="project-picker-frame"><img src="${projectCover(p)}" alt="" width="1200" height="675"${i===0?'':' loading="lazy"'}><span>${String(i+1).padStart(2,'0')}</span></div>`).join('')}</div>
+  <div class="project-picker-index" role="group" aria-label="按项目名称选择预览">${projects.map((p,i)=>`<button type="button" class="project-picker-choice" aria-pressed="${i===0}" data-project-title="${esc(p.title)}" data-project-role="${esc(p.role)}" data-project-href="${projectUrl(p)}"><span aria-hidden="true">${String(i+1).padStart(2,'0')}</span>${esc(p.preview_label || p.title)}</button>`).join('')}</div>
   <div class="project-picker-caption"><div><strong data-picker-title></strong><small data-picker-role></small></div><a class="text-link" data-picker-link>查看档案 ${icon('arrow')}</a></div>
 </section>`;
 

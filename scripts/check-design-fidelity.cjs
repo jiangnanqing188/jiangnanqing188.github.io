@@ -649,14 +649,17 @@ async function main() {
       });
       return {desktopChapters: desktop, mobile, noJs};
     });
-    await group('Bencho Image Accordion: elastic hover, keyboard preview and real chooser links', () => withPage({width: 1440, height: 1000}, true, async page => {
+    await group('Bencho Image Accordion: elastic hover, named keyboard controls and real chooser links', () => withPage({width: 1440, height: 1000}, true, async page => {
       await page.emulateMedia({reducedMotion: 'no-preference'});
       await visit(page, '/projects/');
       const picker = page.locator('.project-picker');
-      const frames = picker.getByRole('button');
+      const frames = picker.locator('.project-picker-frame');
+      const choices = picker.getByRole('button');
       const pharmacy = frames.nth(1);
+      const pharmacyChoice = picker.getByRole('button', {name: '智慧药房', exact: true});
       const link = picker.locator('[data-picker-link]');
       assert.equal(await frames.count(), 4);
+      assert.equal(await choices.count(), 4, 'Only the named controls are focusable');
       assert.equal(await link.getAttribute('href'), '/projects/ruikang/');
       const before = (await pharmacy.boundingBox()).width;
       await pharmacy.hover();
@@ -666,17 +669,18 @@ async function main() {
       });
       await page.waitForFunction(() => Number(document.querySelectorAll('.project-picker-frame')[1].style.flexGrow) > 3.79);
       assert.ok((await pharmacy.boundingBox()).width > before * 1.7);
-      assert.equal(await pharmacy.getAttribute('aria-pressed'), 'false', 'Hover previews, but does not commit the selection');
+      assert.equal(await pharmacyChoice.getAttribute('aria-pressed'), 'false', 'Hover previews, but does not commit the selection');
       assert.equal(await link.getAttribute('href'), '/projects/pharmacy/');
       await fullProjectCover(pharmacy);
       await page.keyboard.press('Escape');
       assert.equal(await link.getAttribute('href'), '/projects/ruikang/');
-      await picker.getByRole('button', {name: '睿抗智能侦察车'}).focus();
+      await choices.first().focus();
       await page.keyboard.press('Tab');
-      assert.equal(await pharmacy.evaluate(el => el === document.activeElement), true);
-      assert.equal(await link.getAttribute('href'), '/projects/pharmacy/');
+      assert.equal(await pharmacyChoice.evaluate(el => el === document.activeElement), true);
+      assert.equal(await link.getAttribute('href'), '/projects/ruikang/', 'Moving focus does not change the selection');
       await page.keyboard.press('Space');
-      assert.equal(await pharmacy.getAttribute('aria-pressed'), 'true');
+      assert.equal(await pharmacyChoice.getAttribute('aria-pressed'), 'true');
+      assert.equal(await link.getAttribute('href'), '/projects/pharmacy/');
       await page.mouse.move(0, 0);
       await page.locator('[data-theme-toggle]').click();
       await stableDarkTheme(page);
@@ -691,7 +695,7 @@ async function main() {
       await page.keyboard.press('Escape');
       await noOverflow(page, 'Desktop project chooser in dark');
       await page.screenshot({path: path.join(qa, 'desktop-projects-dark.png')});
-      await frames.last().focus();
+      await choices.last().focus();
       await page.keyboard.press('Tab');
       assert.equal(await link.evaluate(el => el === document.activeElement), true);
       assert.equal(await link.getAttribute('href'), '/projects/pharmacy/');
@@ -702,20 +706,22 @@ async function main() {
     await group('Bencho project chooser works by tap, reduces motion, and leaves a no-JS project index', async () => {
       const touch = await withPage({width: 390, height: 844}, true, async page => {
         await visit(page, '/projects/');
-        const choice = page.locator('.project-picker-frame').nth(2);
+        const choice = page.getByRole('button', {name: '智慧农业视觉', exact: true});
         const link = page.locator('[data-picker-link]');
-        assert.ok((await choice.boundingBox()).width >= 44, 'Compact nonactive cover is a comfortable tap target');
         const frames = page.locator('.project-picker-frame');
+        assert.ok((await frames.nth(2).boundingBox()).width >= 44, 'Compact nonactive cover is a comfortable tap target');
+        assert.ok((await choice.boundingBox()).height >= 44, 'Named selection is a comfortable tap target');
         await fullProjectCover(frames.first());
         await frames.nth(1).tap();
         await fullProjectCover(frames.nth(1));
         await frames.last().tap();
+        assert.equal(await page.getByRole('button', {name: 'ISCC 微型工厂', exact: true}).getAttribute('aria-pressed'), 'true', 'Tapping a photo also selects the matching index tab');
         await fullProjectCover(frames.last());
         await page.locator('.project-picker').screenshot({path: path.join(qa, 'mobile-project-cover-iscc-expanded.png')});
         await choice.tap();
-        await fullProjectCover(choice);
+        await fullProjectCover(frames.nth(2));
         assert.equal(await choice.getAttribute('aria-pressed'), 'true');
-        assert.equal(await choice.evaluate(el => Number(el.style.flexGrow)), 3.808);
+        assert.equal(await frames.nth(2).evaluate(el => Number(el.style.flexGrow)), 3.808);
         assert.match(await page.locator('[data-picker-title]').innerText(), /智慧农业/);
         assert.equal(await link.getAttribute('href'), '/projects/yolov5/');
         await page.locator('[data-theme-toggle]').tap();
@@ -738,6 +744,35 @@ async function main() {
         return true;
       });
       return {touch, fallback};
+    });
+    await group('Project name index is readable and updates the full cover and archive link', async () => {
+      const projects = [['睿抗侦察车', '睿抗智能侦察车', 'ruikang'], ['智慧药房', '智慧药房双车系统', 'pharmacy'],
+        ['智慧农业视觉', '智慧农业 · YOLOv5 视觉训练', 'yolov5'], ['ISCC 微型工厂', 'ISCC 微型工厂', 'iscc']];
+      for (const width of [320, 390, 1440]) await withPage({width, height: 844}, true, async page => {
+        await visit(page, '/projects/');
+        const index = page.getByRole('group', {name: '按项目名称选择预览', exact: true});
+        const link = page.locator('[data-picker-link]');
+        const frames = page.locator('.project-picker-frame');
+        assert.equal(await index.getByRole('button').count(), 4);
+        for (const [i, [short, title, id]] of projects.entries()) {
+          const choice = index.getByRole('button', {name: short, exact: true});
+          const box = await choice.boundingBox();
+          assert.ok(box.x >= 0 && box.x + box.width <= width && box.width >= 44 && box.height >= 44);
+          assert.equal(await choice.evaluate(el => el.scrollWidth <= el.clientWidth), true);
+          await choice.click();
+          assert.equal(await link.getAttribute('href'), `/projects/${id}/`);
+          assert.equal(await page.locator('[data-picker-title]').innerText(), title);
+          assert.ok(await page.locator('[data-picker-role]').innerText());
+          assert.equal(await index.locator('[aria-pressed="true"]').count(), 1);
+          assert.equal(await choice.getAttribute('aria-pressed'), 'true');
+          await fullProjectCover(frames.nth(i));
+        }
+        await noOverflow(page, `Named project selection at ${width}px`);
+        const linkBox = await link.boundingBox();
+        assert.ok(linkBox.y + linkBox.height < 844, 'Archive action stays above the fold');
+        await page.screenshot({path: path.join(qa, `named-project-picker-${width}.png`)});
+      });
+      return {projectChoices: projects.length, widths: [320, 390, 1440]};
     });
     await group('Bencho Rolling Counter rolls actual filter results, and rapid changes settle on the latest count', () => withPage({width: 1440, height: 1000}, true, async page => {
       await page.emulateMedia({reducedMotion: 'no-preference'});

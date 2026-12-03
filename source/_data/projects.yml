@@ -1,6 +1,7 @@
 - id: ruikang
   code: PROJECT 04
   title: 睿抗智能侦察车
+  preview_label: 睿抗侦察车
   status: completed
   period: 2026.06—2026.08
   team: 3 人团队
@@ -29,6 +30,7 @@
 - id: pharmacy
   code: PROJECT 03
   title: 智慧药房双车系统
+  preview_label: 智慧药房
   status: completed
   period: "2026.07"
   team: 3 人团队 · 长江大学「星辰大海」队
@@ -59,6 +61,7 @@
 - id: yolov5
   code: PROJECT 02
   title: 智慧农业 · YOLOv5 视觉训练
+  preview_label: 智慧农业视觉
   status: pending
   period: 智慧农业备赛阶段
   team: 3 人团队
@@ -88,6 +91,7 @@
 - id: iscc
   code: PROJECT 01
   title: ISCC 微型工厂
+  preview_label: ISCC 微型工厂
   status: completed
   period: 线上比赛与限时录制阶段
   team: 3 人团队
