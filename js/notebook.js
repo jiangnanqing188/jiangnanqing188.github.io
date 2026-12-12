@@ -32,6 +32,22 @@ if (search) {
   let category = '全部';
   const rows = [...document.querySelectorAll('[data-note]')];
   const filters = [...document.querySelectorAll('[data-filter]')];
+  // Both views use the same nodes: search, selection and reading order survive the switch.
+  const views = document.querySelector('.archive-views');
+  if (views) {
+    const list = document.querySelector('.archive-list');
+    const buttons = views.querySelectorAll('button');
+    const display = view => {
+      list.dataset.view = view;
+      buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
+    };
+    try { if (sessionStorage.getItem('archive-view') === 'list') display('list'); } catch {}
+    buttons.forEach(button => button.addEventListener('click', () => {
+      display(button.dataset.view);
+      try { sessionStorage.setItem('archive-view', button.dataset.view); } catch {}
+    }));
+    views.hidden = false;
+  }
   let textIndex = new Map();
   let indexRequest;
   const loadTextIndex = () => {

@@ -9,11 +9,13 @@
   <script>try{if(localStorage.getItem('lab-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
   <title>智慧农业 · YOLOv5 视觉训练 · 江南的碎碎念</title><meta name="description" content="前期完成智慧农业智能车主代码和硬编码路径，并独立完成授粉 YOLO 模型的数据、训练与部署；后期主要处理摄像头问题。"><meta name="keywords" content="移动机器人, ROS, AI编程, 计算机视觉, Python, 机器人比赛, 比赛复盘"><meta name="author" content="江南"><meta name="generator" content="Hexo 7.3.0"><link rel="canonical" href="https://jiangnanqing188.github.io/projects/yolov5/"><meta property="og:type" content="website"><meta property="og:title" content="智慧农业 · YOLOv5 视觉训练"><meta property="og:description" content="前期完成智慧农业智能车主代码和硬编码路径，并独立完成授粉 YOLO 模型的数据、训练与部署；后期主要处理摄像头问题。"><meta property="og:url" content="https://jiangnanqing188.github.io/projects/yolov5/"><meta property="og:site_name" content="江南的碎碎念"><meta property="og:locale" content="zh_CN"><meta property="og:image" content="https://jiangnanqing188.github.io/img/covers/notebook/20261105/yolov5-pollination.webp"><meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/img/avatar.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="/css/notebook.css?v=d87f346a9765">
+  <link rel="stylesheet" href="/css/notebook.css?v=5714a3318341">
   <link rel="stylesheet" href="/css/pet.css?v=2404ab9a094c">
-  <script src="/js/notebook.js?v=8e219fa81cd3" defer></script>
-  <script src="/js/pet.js?v=e2c976263cd4" defer></script>
+  <script src="/js/notebook.js?v=87f3bb605600" defer></script>
+  <script src="/js/pet.js?v=d0681932cb19" defer></script>
   <script src="/js/giscus-manager.js" defer></script>
+  
+  <link rel="stylesheet" href="/css/inner.css?v=d132e729d84b">
   
   
   
@@ -41,23 +43,27 @@
     <a class="search-link" href="/archives/#search" aria-label="搜索文章"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg></a>
     <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="切换到深色模式" title="切换到深色模式"><svg class="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5Z"/></svg><svg class="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7"/></svg></button>
   </div></header>
-  <main id="main" class="container" tabindex="-1" data-page="项目"><a class="breadcrumb" href="/projects/">← 全部项目 / PROJECT 02</a>
+  <main id="main" class="container" tabindex="-1" data-page="项目"><a class="breadcrumb" href="/projects/">← 全部项目</a>
 <div class="project-intro">
   <header class="page-heading"><span class="eyebrow">PROJECT 02</span><h1>智慧农业 · YOLOv5 视觉训练</h1><p>前期完成智慧农业智能车主代码和硬编码路径，并独立完成授粉 YOLO 模型的数据、训练与部署；后期主要处理摄像头问题。</p></header>
   <section class="project-brief" aria-label="项目概要">
     <dl class="project-brief-facts"><div><dt>项目周期</dt><dd>智慧农业备赛阶段</dd></div><div><dt>团队</dt><dd>3 人团队</dd></div><div class="brief-role"><dt>本人角色</dt><dd>前期主代码 · YOLO 模型主责</dd></div></dl>
-    <div class="project-brief-result"><span class="eyebrow">团队成果与项目进展</span><p>第二十八届中国机器人及人工智能大赛全国总决赛智慧农业<em>一等奖</em>；完成前期主代码、路径与授粉 YOLO 模型</p></div>
-    <nav class="project-brief-links" aria-label="项目阅读入口"><a href="#responsibility">本人职责 ↓</a><a href="#outcome">结果与证据 ↓</a><a href="#project-notes">相关记录 ↓</a></nav>
+    <div class="project-brief-result"><svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0Zm5 12v5m-4 1h8M7 5H3v3a4 4 0 0 0 4 4m10-7h4v3a4 4 0 0 1-4 4"/></svg><span>团队成果</span><p>第二十八届中国机器人及人工智能大赛全国总决赛智慧农业<em>一等奖</em>；完成前期主代码、路径与授粉 YOLO 模型</p></div>
+    <nav class="project-brief-links" aria-label="项目阅读入口"><a href="#responsibility">本人职责 ↓</a><a href="#outcome">结果与证据 ↓</a><a href="#project-notes">相关记录（1）↓</a></nav>
   </section>
-  <figure class="project-detail-cover"><img src="/img/covers/notebook/20261105/yolov5-pollination.webp" alt="智慧农业 · YOLOv5 视觉训练封面，AI 概念插画，非比赛现场照片" width="1200" height="675"><figcaption>AI 概念插画 · 非比赛现场照片，原始证据见项目记录</figcaption></figure>
+  <figure class="project-detail-cover print-photo"><img src="/img/covers/notebook/20261105/yolov5-pollination.webp" alt="智慧农业 · YOLOv5 视觉训练封面，AI 概念插画，非比赛现场照片" width="1200" height="675"><figcaption>AI 概念插画 · 非比赛现场照片</figcaption></figure>
 </div>
 <div class="detail-layout"><div>
   <section class="detail-section" id="problem"><span class="eyebrow">01 / PROBLEM</span><h2>要解决什么</h2><p>让训练数据真正接近车载摄像头视角，同时避免相邻视频帧泄漏导致验证指标虚高。</p></section>
   <section class="detail-section" id="responsibility"><span class="eyebrow">02 / RESPONSIBILITY</span><h2>我负责的部分</h2><ul class="responsibility-list"><li>完成前期主代码与硬编码路径</li><li>采集实车视频，完成授粉模型的抽帧、清洗、标注与数据集划分</li><li>配置 YOLOv5 环境，组织授粉模型的训练、验证、迭代与部署流程</li><li>整理训练脚本、验证脚本和数据集配置供后续复用</li></ul><div class="boundary"><h3>协作边界</h3><p>本人负责前期主代码、硬编码路径和授粉 YOLO 模型；完成路径和模型后，后期主要在摄像头异常时介入。硬编码路径不作为核心技术成果。</p></div></section>
   <section class="detail-section" id="system-route"><span class="eyebrow">03 / SYSTEM ROUTE</span><h2>系统路线</h2><ol class="system-route"><li><span>01</span>实车数据采集</li><li><span>02</span>清洗与标注</li><li><span>03</span>YOLOv5 训练</li><li><span>04</span>车端部署</li></ol></section>
   <section class="detail-section" id="outcome"><span class="eyebrow">04 / EVIDENCE</span><h2>结果与证据</h2><p>第二十八届中国机器人及人工智能大赛全国总决赛智慧农业一等奖；完成前期主代码、路径与授粉 YOLO 模型</p><div class="evidence-note"><span>公开材料与验证边界</span><p>1 篇完整流程与 4 份公开材料；训练指标和比赛现场原始证据仍待补充</p></div></section>
-  <section class="detail-section" id="project-notes"><span class="eyebrow">05 / FIELD NOTES</span><h2>继续阅读</h2><article class="note-row" ><div class="note-date"><time datetime="2026-01-29">2026.01.29</time><span>LOG 003</span></div><div><span class="category">工程实践</span><h3><a href="/2026/01/29/YOLOv5模型训练/">智能车日记：YOLOv5 模型训练</a></h3><p>作为智慧农业智能车项目的视觉部分，记录 YOLOv5 从实车数据采集与清洗、数据标注到模型训练和部署的问题与经验。</p></div><a class="row-arrow" href="/2026/01/29/YOLOv5模型训练/" aria-label="阅读智能车日记：YOLOv5 模型训练">↗︎</a></article></section>
-</div><aside class="project-facts"><h2>项目速览</h2><dl><dt>项目周期</dt><dd>智慧农业备赛阶段</dd><dt>团队</dt><dd>3 人团队</dd><dt>本人角色</dt><dd>前期主代码 · YOLO 模型主责</dd><dt>技术栈</dt><dd>Python · PyTorch · YOLOv5 · CUDA</dd></dl><details open data-responsive-details><summary>本页目录</summary><nav aria-label="项目目录"><a href="#problem"><span>01</span>要解决什么</a><a href="#responsibility"><span>02</span>我负责的部分</a><a href="#system-route"><span>03</span>系统路线</a><a href="#outcome"><span>04</span>结果与证据</a><a href="#project-notes"><span>05</span>继续阅读</a></nav></details></aside></div>
+  <section class="detail-section" id="project-notes"><span class="eyebrow">05 / FIELD NOTES</span><h2>继续阅读</h2><article class="note-row">
+    <div class="note-date"><time datetime="2026-01-29">2026.01.29</time><span>LOG 003</span></div>
+    <div><span class="category">工程实践</span><h3><a href="/2026/01/29/YOLOv5模型训练/">智能车日记：YOLOv5 模型训练</a></h3><p>作为智慧农业智能车项目的视觉部分，记录 YOLOv5 从实车数据采集与清洗、数据标注到模型训练和部署的问题与经验。</p></div>
+    <a class="row-arrow" href="/2026/01/29/YOLOv5模型训练/" aria-label="阅读智能车日记：YOLOv5 模型训练">↗︎</a>
+  </article></section>
+</div><aside class="project-facts"><div class="project-stack"><h2>技术栈</h2><div class="tags"><span class="tag">Python</span><span class="tag">PyTorch</span><span class="tag">YOLOv5</span><span class="tag">CUDA</span></div></div><details open data-responsive-details><summary>本页目录</summary><nav aria-label="项目目录"><a href="#problem"><span>01</span>要解决什么</a><a href="#responsibility"><span>02</span>我负责的部分</a><a href="#system-route"><span>03</span>系统路线</a><a href="#outcome"><span>04</span>结果与证据</a><a href="#project-notes"><span>05</span>继续阅读</a></nav></details></aside></div>
 <nav class="project-pagination" aria-label="浏览其他项目"><a href="/projects/pharmacy/">← 上一项目<span>智慧药房双车系统</span></a><a href="/projects/iscc/">下一项目 →<span>ISCC 微型工厂</span></a></nav>
 </main>
   <footer class="site-footer container"><span>© 2026 江南<span class="footer-note">把机器人调通，也把过程写清楚。</span></span><nav aria-label="更多内容"><a href="/categories/">分类</a><a href="/tags/">标签</a><a href="/downloads/">资源</a><a href="/music/">音乐</a></nav></footer>

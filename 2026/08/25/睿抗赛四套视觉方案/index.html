@@ -9,11 +9,13 @@
   <script>try{if(localStorage.getItem('lab-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
   <title>睿抗赛里，我给机器人做了四套视觉方案 · 江南的碎碎念</title><meta name="description" content="从YOLO人员识别、RGB锥筒计数，到反坦克雷三维定位和黄线软约束，复盘睿抗智能侦察车四套视觉方案的真实演进。"><meta name="keywords" content="ROS, 计算机视觉, 睿抗机器人开发者大赛, 智能侦察车, YOLO, RGB-D, OpenCV"><meta name="author" content="江南"><meta name="generator" content="Hexo 7.3.0"><link rel="canonical" href="https://jiangnanqing188.github.io/2026/08/25/%E7%9D%BF%E6%8A%97%E8%B5%9B%E5%9B%9B%E5%A5%97%E8%A7%86%E8%A7%89%E6%96%B9%E6%A1%88/"><meta property="og:type" content="article"><meta property="og:title" content="睿抗赛里，我给机器人做了四套视觉方案"><meta property="og:description" content="从YOLO人员识别、RGB锥筒计数，到反坦克雷三维定位和黄线软约束，复盘睿抗智能侦察车四套视觉方案的真实演进。"><meta property="og:url" content="https://jiangnanqing188.github.io/2026/08/25/%E7%9D%BF%E6%8A%97%E8%B5%9B%E5%9B%9B%E5%A5%97%E8%A7%86%E8%A7%89%E6%96%B9%E6%A1%88/"><meta property="og:site_name" content="江南的碎碎念"><meta property="og:locale" content="zh_CN"><meta property="og:image" content="https://jiangnanqing188.github.io/img/covers/notebook/20261105/ruikang-vision-studies.webp"><meta name="twitter:card" content="summary_large_image"><meta property="article:published_time" content="2026-08-25T13:00:00.000Z"><meta property="article:modified_time" content="2026-08-25T13:00:00.000Z">
   <link rel="icon" href="/img/avatar.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="/css/notebook.css?v=d87f346a9765">
+  <link rel="stylesheet" href="/css/notebook.css?v=5714a3318341">
   <link rel="stylesheet" href="/css/pet.css?v=2404ab9a094c">
-  <script src="/js/notebook.js?v=8e219fa81cd3" defer></script>
-  <script src="/js/pet.js?v=e2c976263cd4" defer></script>
+  <script src="/js/notebook.js?v=87f3bb605600" defer></script>
+  <script src="/js/pet.js?v=d0681932cb19" defer></script>
   <script src="/js/giscus-manager.js" defer></script>
+  
+  <link rel="stylesheet" href="/css/inner.css?v=d132e729d84b">
   
   
   
@@ -41,7 +43,25 @@
     <a class="search-link" href="/archives/#search" aria-label="搜索文章"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg></a>
     <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="切换到深色模式" title="切换到深色模式"><svg class="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5Z"/></svg><svg class="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7"/></svg></button>
   </div></header>
-  <main id="main" class="container" tabindex="-1" data-page="文章"><a class="breadcrumb" href="/archives/">← 全部文章</a><header class="article-heading"><img class="article-cover" src="/img/covers/notebook/20261105/ruikang-vision-studies.webp" alt="睿抗赛里，我给机器人做了四套视觉方案封面，AI 概念插画" width="1200" height="675"><div class="article-heading-copy"><span class="cover-credit">封面为 AI 概念插画，用于主题表达</span><div class="article-meta"><span class="category">工程实践</span><time datetime="2026-08-25">2026.08.25</time><span class="eyebrow">LOG 009</span></div><h1>睿抗赛里，我给机器人做了四套视觉方案</h1><p>从YOLO人员识别、RGB锥筒计数，到反坦克雷三维定位和黄线软约束，复盘睿抗智能侦察车四套视觉方案的真实演进。</p><div class="tags"><span class="tag">ROS</span><span class="tag">计算机视觉</span><span class="tag">睿抗机器人开发者大赛</span><span class="tag">智能侦察车</span><span class="tag">YOLO</span></div></div></header><div class="reading-layout"><article class="prose"><a class="project-context" href="/projects/ruikang/"><span>所属项目</span><strong>睿抗智能侦察车</strong><span>项目档案 ↗︎</span></a><section class="article-project-summary" aria-label="项目与职责"><span>3 人团队</span><strong>代码主责 · 系统集成</strong><p>全国总决赛一等奖</p><small>更换系统后的比赛代码与系统适配由本人独立完成；队友主要负责焊接；工程师调整了 IMU 配置并协助确认现场硬件问题。</small></section><div class="entry-facts"><span><small>日志状态</small>待验证</span><span><small>运行系统</small>ROS Noetic / YOLO / RGB-D</span><span><small>关注问题</small>视觉识别 / 三维定位 / 导航融合</span></div>
+  <main id="main" class="container" tabindex="-1" data-page="文章"><a class="breadcrumb" href="/archives/">← 全部文章</a>
+      <header class="article-heading">
+        <div class="article-heading-copy">
+          <div class="article-meta"><span class="category">工程实践</span><time datetime="2026-08-25">2026.08.25</time><span class="eyebrow">LOG 009</span></div>
+          <h1>睿抗赛里，我给机器人做了四套视觉方案</h1><p>从YOLO人员识别、RGB锥筒计数，到反坦克雷三维定位和黄线软约束，复盘睿抗智能侦察车四套视觉方案的真实演进。</p>
+          <div class="tags"><span class="tag">ROS</span><span class="tag">计算机视觉</span><span class="tag">睿抗机器人开发者大赛</span><span class="tag">智能侦察车</span><span class="tag">YOLO</span></div>
+        </div>
+        <figure class="print-photo"><img class="article-cover" src="/img/covers/notebook/20261105/ruikang-vision-studies.webp" alt="睿抗赛里，我给机器人做了四套视觉方案封面，AI 概念插画" width="1200" height="675">
+          <figcaption><span class="cover-credit">封面为 AI 概念插画，用于主题表达</span></figcaption>
+        </figure>
+      </header>
+      <div class="reading-layout">
+        <article class="prose">
+          <section class="article-project-summary" aria-label="项目与职责">
+            <a class="project-context" href="/projects/ruikang/"><svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h7l3 3h10v13H2Z"/></svg><strong>睿抗智能侦察车</strong><span>项目档案 ↗</span></a>
+            <div>3 人团队 <strong>代码主责 · 系统集成</strong><span>团队 · 全国总决赛一等奖</span></div>
+            <small>更换系统后的比赛代码与系统适配由本人独立完成；队友主要负责焊接；工程师调整了 IMU 配置并协助确认现场硬件问题。</small>
+          </section>
+          <details class="verification"><summary>复现与验证<span>环境、证据与相关材料</span></summary><div class="entry-facts"><span><small>日志状态</small>待验证</span><span><small>运行系统</small>ROS Noetic / YOLO / RGB-D</span><span><small>关注问题</small>视觉识别 / 三维定位 / 导航融合</span></div>
     <aside class="lab-repro" aria-labelledby="lab-repro-title">
       <header class="lab-repro__head">
         <div>
@@ -68,7 +88,8 @@
           <dd>四套方案已有源码、离线测试、车端编译或部分无运动证据，但未完成新1至43点路线的多轮重复验收</dd>
         </div></dl>
       
-    </aside><blockquote>
+    </aside></details>
+          <blockquote>
 <p><strong>项目摘要：</strong> 这是一个 3 人团队项目，准备从 6 月中旬持续到 8 月 20 日。更换系统后的比赛代码与适配由我独立完成，队友主要负责焊接；工程师调整了 IMU 配置，并在现场协助确认硬件问题。团队最终取得 94 分，并获 2026 睿抗机器人开发者大赛（RAICOM）全国总决赛全域安防竞赛项目一等奖，证书已核对。这篇只讲 YOLO、传统颜色识别、RGB-D 与 ROS 导航的接口和验证边界；可核对材料是已有源码、离线测试、车端编译、部分无运动检查和部署记录，不把四套候选都写成已经过多轮实车验收。</p>
 </blockquote>
 <p>文中有一些实现是我和 Codex 一起梳理、修改的。AI 负责提高检索和修改效率，我负责定义问题、选择方案、组织实车验证、判断证据，并承担最终部署结果。</p>
@@ -200,7 +221,11 @@
 <p>它不是一套单独控制车辆的循线程序，而是一套把彩色识别、深度定位和 ROS 导航连接起来的柔性约束。</p>
 <p>黄线没有接管方向盘。</p>
 <p>它只是让机器人在做决定以前，多看了一眼地面。</p>
-<div class="article-end"><span class="eyebrow">END OF NOTE / 009</span><a class="text-link" href="/archives/">继续阅读其他记录 →︎</a></div><section id="post-comment" class="comments-section"><div class="comment-head"><h2 class="comment-headline">交流与评论</h2></div><div id="giscus-wrap"><button class="button" id="load-comments" type="button" data-repo="jiangnanqing188/jiangnanqing188.github.io" data-repo-id="R_kgDOPTMnKQ" data-category-id="DIC_kwDOPTMnKc4DEBUV" data-category="Announcements" data-mapping="pathname" data-strict="1" data-emit-metadata="1" data-lang="zh-CN">加载评论</button></div><p class="muted comment-note">使用 GitHub 账号参与讨论。</p></section></article><aside class="toc"><details open data-responsive-details><summary>本篇目录<span class="toc-meter" aria-hidden="true" hidden><span class="toc-meter-step"><i></i><b></b></span><span class="toc-meter-step"><i></i><b></b></span><span class="toc-meter-step"><i></i><b></b></span><span class="toc-meter-step"><i></i><b></b></span><span class="toc-meter-step"><i></i><b></b></span></span></summary><nav aria-label="文章目录"><a class="toc-level-2" href="#四套方案先放在一起看">四套方案先放在一起看</a><a class="toc-level-2" href="#第一套视觉方案，把识别交给-YOLO">第一套视觉方案，把识别交给 YOLO</a><a class="toc-level-2" href="#第二套视觉方案，用颜色和形状数锥筒">第二套视觉方案，用颜色和形状数锥筒</a><a class="toc-level-2" href="#第三套视觉方案，让反坦克雷进入三维地图">第三套视觉方案，让反坦克雷进入三维地图</a><a class="toc-level-2" href="#第四套视觉方案，把黄线变成导航偏好">第四套视觉方案，把黄线变成导航偏好</a></nav></details><a class="text-link toc-project" href="/projects/ruikang/">返回项目档案 ↗</a><a class="back-top" href="#main">回到顶部 ↑</a></aside></div>
+
+          <div class="article-end"><span class="eyebrow">END OF NOTE / 009</span><a class="text-link" href="/archives/">继续阅读其他记录 →︎</a></div><section id="post-comment" class="comments-section"><div class="comment-head"><h2 class="comment-headline">交流与评论</h2></div><div id="giscus-wrap"><button class="button" id="load-comments" type="button" data-repo="jiangnanqing188/jiangnanqing188.github.io" data-repo-id="R_kgDOPTMnKQ" data-category-id="DIC_kwDOPTMnKc4DEBUV" data-category="Announcements" data-mapping="pathname" data-strict="1" data-emit-metadata="1" data-lang="zh-CN">加载评论</button></div><p class="muted comment-note">使用 GitHub 账号参与讨论。</p></section>
+        </article>
+        <aside class="toc"><details open data-responsive-details><summary>本篇目录<span class="toc-meter" aria-hidden="true" hidden><span class="toc-meter-step"><i></i><b></b></span><span class="toc-meter-step"><i></i><b></b></span><span class="toc-meter-step"><i></i><b></b></span><span class="toc-meter-step"><i></i><b></b></span><span class="toc-meter-step"><i></i><b></b></span></span></summary><nav aria-label="文章目录"><a class="toc-level-2" href="#四套方案先放在一起看">四套方案先放在一起看</a><a class="toc-level-2" href="#第一套视觉方案，把识别交给-YOLO">第一套视觉方案，把识别交给 YOLO</a><a class="toc-level-2" href="#第二套视觉方案，用颜色和形状数锥筒">第二套视觉方案，用颜色和形状数锥筒</a><a class="toc-level-2" href="#第三套视觉方案，让反坦克雷进入三维地图">第三套视觉方案，让反坦克雷进入三维地图</a><a class="toc-level-2" href="#第四套视觉方案，把黄线变成导航偏好">第四套视觉方案，把黄线变成导航偏好</a></nav></details><a class="text-link toc-project" href="/projects/ruikang/">返回项目档案 ↗</a><a class="back-top" href="#main">回到顶部 ↑</a></aside>
+      </div>
 </main>
   <footer class="site-footer container"><span>© 2026 江南<span class="footer-note">把机器人调通，也把过程写清楚。</span></span><nav aria-label="更多内容"><a href="/categories/">分类</a><a href="/tags/">标签</a><a href="/downloads/">资源</a><a href="/music/">音乐</a></nav></footer>
   <div class="pet-workstation container" aria-label="小江的纸边工位"><div class="pet-station-copy"><span>COMPANION / 纸边工位</span><p>读到这里，歇一会儿。</p><small>小江在这里陪你。点开小菜单，或把她拖到喜欢的位置。</small></div>

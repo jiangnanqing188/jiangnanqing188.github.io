@@ -9,13 +9,14 @@
   <script>try{if(localStorage.getItem('lab-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
   <title>江南的碎碎念</title><meta name="description" content="江南的个人技术博客，记录移动机器人、ROS、AI编程、计算机视觉与比赛实践中的问题、调试过程和复盘。"><meta name="keywords" content="移动机器人, ROS, AI编程, 计算机视觉, Python, 机器人比赛, 比赛复盘"><meta name="author" content="江南"><meta name="generator" content="Hexo 7.3.0"><link rel="canonical" href="https://jiangnanqing188.github.io/"><meta property="og:type" content="website"><meta property="og:title" content="江南的碎碎念"><meta property="og:description" content="江南的个人技术博客，记录移动机器人、ROS、AI编程、计算机视觉与比赛实践中的问题、调试过程和复盘。"><meta property="og:url" content="https://jiangnanqing188.github.io/"><meta property="og:site_name" content="江南的碎碎念"><meta property="og:locale" content="zh_CN"><meta property="og:image" content="https://jiangnanqing188.github.io/img/workshop/ruikang-blueprint.webp"><meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/img/avatar.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="/css/notebook.css?v=d87f346a9765">
+  <link rel="stylesheet" href="/css/notebook.css?v=5714a3318341">
   <link rel="stylesheet" href="/css/pet.css?v=2404ab9a094c">
-  <script src="/js/notebook.js?v=8e219fa81cd3" defer></script>
-  <script src="/js/pet.js?v=e2c976263cd4" defer></script>
+  <script src="/js/notebook.js?v=87f3bb605600" defer></script>
+  <script src="/js/pet.js?v=d0681932cb19" defer></script>
   <script src="/js/giscus-manager.js" defer></script>
   
-  <script src="/js/home-tilt.js?v=c5f1b48009cb" defer></script>
+  <link rel="stylesheet" href="/css/reading-map.css?v=970eee0acba0">
+  <script src="/js/reading-map.js?v=495213865ceb" defer></script>
   
   
   
@@ -44,34 +45,228 @@
     <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="切换到深色模式" title="切换到深色模式"><svg class="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5Z"/></svg><svg class="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7"/></svg></button>
   </div></header>
   <main id="main" class="container" tabindex="-1" data-page="首页">
-<section class="lab-hero">
-  <div class="hero-copy">
-    <span class="eyebrow"><i class="status-dot" aria-hidden="true"></i>FIELD NOTES / VOL. 2026</span>
-    <p class="hero-greeting brush-label">你好，我是江南<span class="sketch-rays" aria-hidden="true"></span></p>
-    <h1>把机器人调通，<br>也把过程<br><span class="pencil-mark">写清楚。</span></h1>
-    <p class="hero-identity">长江大学 · 计算机科学与技术 · 大三</p>
-    <p class="hero-lead">关注 ROS 导航、计算机视觉与 AI 应用，承担<span class="hero-role">代码主责 · 系统集成 · 项目推进</span>；记录每次调通、踩坑与改进。</p>
-    <div class="hero-actions"><a class="button" href="/projects/">翻开项目档案 ↗</a><a class="secondary-button" href="/archives/">读一篇手记 →</a></div>
-    <a class="text-link hero-result" href="/projects/ruikang/"><svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0Zm5 12v5m-4 1h8M7 5H3v3a4 4 0 0 0 4 4m10-7h4v3a4 4 0 0 1-4 4"/></svg><span>睿抗 · 全国总决赛一等奖</span></a>
-    <ul class="hero-disciplines" aria-label="实践方向"><li><svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="5" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="19" r="1"/><circle cx="12" cy="19" r="1"/><circle cx="19" cy="19" r="1"/></svg>ROS 导航</li><li><svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h5l2-3h4l2 3h5v15H3Z"/><circle cx="12" cy="13" r="4"/></svg>计算机视觉</li><li><svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></svg>AI 工程</li></ul>
+
+<section id="reading-map" aria-labelledby="route-title">
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8Z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M7 5v14m10-14v14"/></symbol>
+    <symbol id="mail" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.3"/><path d="m3 6 8 6.4q1 .8 2 0L21 6M3 18l6.3-6.6m11.7 6.6-6.3-6.6"/></symbol>
+    <symbol id="dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="3" d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/></symbol>
+    <symbol id="stub" viewBox="0 0 24 24"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4Zm13 0v2m0 4v2m0 4v2"/></symbol>
+    <symbol id="tomato" viewBox="0 0 24 24"><path d="M12 7C-2 2 1 22 12 20 23 22 26 2 12 7Z M12 7 13 3m-5 7 4-3 4 3M6 13q.5 3 3 3.5"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"/></symbol>
+    <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V3m0 1c5-3 10 4 15 0v10c-5 4-10-4-15 0 M12 4v9M5 9c5-3 10 4 15 0"/></symbol>
+    <symbol id="tools" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M7 8 10 10.5 7 13m6 0h3m-8 8h8m-4-4v4"/></symbol>
+  </defs></svg>
+  <div class="lead shell">
+    <div class="intro">
+      <h1 id="route-title">
+        <svg viewBox="0 0 30 30" aria-hidden="true" fill="currentColor">
+          <path id="leaf" d="M15 14C-2 1 32 1 15 14"/>
+          <use href="#leaf" transform="rotate(90 15 15)"/><use href="#leaf" transform="rotate(180 15 15)"/><use href="#leaf" transform="rotate(270 15 15)"/>
+        </svg>阅读地图
+      </h1>
+      <p>点站牌或邮差车，翻一篇手记。</p>
+    </div>
+    <div class="controls">
+      <button class="tour" id="tour"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><span>跑一圈</span></button>
+      <button id="prev" aria-label="上一站" title="上一站"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+      <span class="sep"></span>
+      <button id="next" aria-label="下一站" title="下一站"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    </div>
   </div>
-  <figure class="hero-visual">
-    <div class="testground-scene" aria-hidden="true"><img class="testground-art" src="/img/fieldnotes/hero-testground-4bfaf6cf83.webp" alt="" width="1685" height="933" fetchpriority="high"><span class="scene-note">先跑一圈？<span>↘</span></span><span class="scene-cross cross-one">＋</span><span class="scene-cross cross-two">＋</span><svg class="scene-axis" viewBox="0 0 100 80"><path d="M24 8v50h58m-63-44 5-6 5 6m47 39 6 5-6 5" fill="none" stroke="currentColor" stroke-width="1"/><text x="9" y="73">O</text><text x="28" y="13">y</text><text x="85" y="63">x</text></svg></div>
-    <span class="scene-disclosure brush-label">概念插画 · 非比赛实录</span>
+  <div class="atlas" id="atlas">
+    <div class="map" id="scenery">
+      <img class="landscape" alt="手绘校园地图，从左到右依次是温室、药房、赛场和工位。" src="/img/fieldnotes/reading-route.webp" width="2172" height="724" fetchpriority="high" draggable="false">
+      <svg class="road" aria-hidden="true" viewBox="0 0 1200 400">
+        <path id="trail" fill="none" stroke="#c45613" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 8"/>
+        <ellipse class="dot" rx="10" ry="6.5"/><ellipse class="dot" rx="10" ry="6.5"/><ellipse class="dot" rx="10" ry="6.5"/><ellipse class="dot" rx="10" ry="6.5"/>
+      </svg>
+      
+        <button class="stop" style="left:13.5%" aria-label="第1站：温室" aria-pressed="true">
+          <span class="sign"><small>01</small>温室</span>
+        </button>
+      
+        <button class="stop" style="left:38.2%" aria-label="第2站：药房" aria-pressed="false">
+          <span class="sign"><small>02</small>药房</span>
+        </button>
+      
+        <button class="stop" style="left:62%" aria-label="第3站：赛场" aria-pressed="false">
+          <span class="sign"><small>03</small>赛场</span>
+        </button>
+      
+        <button class="stop" style="left:86.5%" aria-label="第4站：工位" aria-pressed="false">
+          <span class="sign"><small>04</small>工位</span>
+        </button>
+      
+      <div class="car">
+        <button class="vehicle" aria-label="点一下送手记的邮差车，前往下一站">
+          <span class="post-body"><img draggable="false" width="480" height="320" src="/img/fieldnotes/reading-postbot.webp" alt=""><i class="lid"></i><i class="lid"></i></span>
+        </button>
+      </div>
+      <span class="marker">路线示意 · 概念插画</span>
+    </div>
+  </div>
+  <div class="shell dispatch">
+    <article class="entry">
+      <a class="photo" href="/2026/01/29/YOLOv5模型训练/" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><img id="cover" src="/img/covers/notebook/20261105/yolov5-pollination.webp" alt=""></a>
+      <div class="text">
+        <div class="meta">
+          <span id="where">01　温室 / 工程实践</span><span class="rule"></span>
+          <time id="date" datetime="2026-01-29">2026.01.29</time>
+        </div>
+        <h2 id="story-title" aria-live="polite" aria-atomic="true">智能车日记：YOLOv5 模型训练</h2>
+        <p id="excerpt">让小车认出一朵花，得先从相机里挑出一张张能用的图。采集、标注、训练，最后还得装回车上。</p>
+        <div class="action">
+          <a class="read" href="/2026/01/29/YOLOv5模型训练/" aria-label="阅读原文，在新标签页打开" rel="noopener noreferrer" target="_blank">阅读原文<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <button id="next-stop">下一站<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+          <button id="other" hidden>同站换一篇</button>
+          <button id="ask" aria-controls="letter"><svg class="icon" aria-hidden="true"><use href="#mail"/></svg>猜一猜</button>
+        </div>
+      </div>
+    </article>
+    <article id="letter" hidden aria-labelledby="question">
+      <div class="postmark"><span id="seal" aria-hidden="true"></span><span id="sender"></span><span id="issue"></span></div>
+      <div class="paper">
+        <div class="letter-heading">
+          <span><svg class="icon" aria-hidden="true"><use href="#mail"/></svg>小江来信<span class="letter-stop"></span></span>
+          <button id="fold"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>回到手记</button>
+        </div>
+        <h2 id="question" tabindex="-1"></h2>
+        <div id="answers" role="group" aria-labelledby="question"></div>
+        <div id="reply">
+          <p id="why" role="status" aria-atomic="true"></p>
+          <a id="source" hidden target="_blank" rel="noopener noreferrer">去原文看看<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+      </div>
+    </article>
+    <button class="lucky" title="小江帮你选一篇">
+      <span class="words"><svg class="icon" aria-hidden="true"><use href="#dice"/></svg><span id="speech">点我，抽一篇！</span></span>
+      <img src="/img/fieldnotes/reading-jiang.webp" width="600" height="400" alt="小江" draggable="false">
+    </button>
+  </div>
+  <div class="shell collection">
+    <div class="progress">
+      <span class="pass-title"><span class="stamp-label">沿途</span>印章<span id="counter" aria-live="polite"></span></span>
+      <span class="stamps" aria-hidden="true">
+        
+          <i title="温室"><svg class="icon" aria-hidden="true"><use href="#tomato"/></svg></i>
+        
+          <i title="药房"><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></i>
+        
+          <i title="赛场"><svg class="icon" aria-hidden="true"><use href="#flag"/></svg></i>
+        
+          <i title="工位"><svg class="icon" aria-hidden="true"><use href="#tools"/></svg></i>
+        
+      </span>
+      <span id="reward">集齐<span>四枚，</span>领<span>纪念</span>票</span>
+      <button id="claim" hidden popovertarget="ticket"><svg class="icon" aria-hidden="true"><use href="#stub"/></svg>领纪念票</button>
+    </div>
+    <details class="pass" id="pass">
+      <summary><span class="open-label">
+        <span id="open-text">展开 10 篇手记</span><b aria-hidden="true" class="short-label">目录</b>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </span></summary>
+      <div class="list">
+        
+          <section>
+            <h3>01　温室</h3>
+            <a href="/2026/01/29/YOLOv5模型训练/">智能车日记：YOLOv5 模型训练</a>
+          </section>
+        
+          <section>
+            <h3>02　药房</h3>
+            <a href="/2026/07/23/智慧药房机器人比赛参赛复盘/">从单车调试到双车联调，智慧药房机器人比赛复盘</a><a href="/2026/07/30/国三之后我把智慧药房比赛做成了一套工作流/">国三之后，我没有继续调速度，而是把智慧药房比赛做成了一套工作流</a>
+          </section>
+        
+          <section>
+            <h3>03　赛场</h3>
+            <a href="/2026/08/27/睿抗：从初赛到国一/">睿抗：从初赛到国一</a><a href="/2026/08/25/睿抗赛四套视觉方案/">睿抗赛里，我给机器人做了四套视觉方案</a><a href="/2026/08/21/睿抗赛94分复盘/">睿抗赛94分复盘：从点5绕行79秒，到赛前测试的那次求助</a><a href="/2026/10/12/智能车项目经验与比赛流程/">机器人是一点一点调出来的</a>
+          </section>
+        
+          <section>
+            <h3>04　工位</h3>
+            <a href="/2026/11/25/ai-use-experience-2026/">关于这几个月来的ai使用体验和感想</a><a href="/2026/07/24/AI使用感受/">从Ctrl+V工程师到让AI自己调小车，我的AI使用体验</a><a href="/2026/01/28/ISCC微型工厂模拟赛道经验分享/">ISCC 竞赛：模拟微型工厂赛道经验分享</a>
+          </section>
+        
+      </div>
+    </details>
+  </div>
+  <aside id="ticket" hidden popover="auto" aria-labelledby="ticket-title">
+    <div class="ticket-head">
+      <span><svg class="icon" aria-hidden="true"><use href="#stub"/></svg>江南的碎碎念</span>
+      <button id="print-ticket" title="打印纪念票，或在打印窗口选择另存为 PDF" aria-label="打印纪念票或另存为 PDF">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1"/></svg>打印
+      </button>
+      <button popovertarget="ticket" popovertargetaction="hide" id="close-ticket" autofocus aria-label="收起纪念票">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14m-14 0 14-14"/></svg>
+      </button>
+    </div>
+    <div class="ticket-copy">
+      <h2 id="ticket-title">小江号 · 环线纪念票</h2>
+      <div id="ticket-face">
+        <div class="ticket-art">
+          <img src="/img/fieldnotes/reading-route.webp" alt="" width="2172" height="724">
+          <img src="/img/fieldnotes/reading-postbot.webp" alt="驮着手记的邮差车" width="480" height="320">
+        </div>
+        <ol id="itinerary" role="list" aria-label="第一次到达各站的顺序"></ol>
+        <p>票号记录了到站顺序。<wbr>翻面看沿途的手记。</p>
+      </div>
+      <div id="ticket-back" hidden><p>每站留着你上次翻到的手记，点标题就能回去。</p><div id="kept"></div></div>
+    </div>
+    <div class="ticket-foot">
+      <span id="serial"></span>
+      <button id="flip">翻到背面 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11a7.5 7.5 0 1 0-2 6M14 11h5V6"/></svg></button>
+    </div>
+  </aside>
+  <script type="application/json" id="map-data">[{"name":"温室","x":0.135,"icon":"tomato","greeting":"去温室看花！","notes":[{"stop":0,"title":"智能车日记：YOLOv5 模型训练","category":"工程实践","date":"2026-01-29","url":"/2026/01/29/YOLOv5模型训练/","cover":"/img/covers/notebook/20261105/yolov5-pollination.webp","teaser":"让小车认出一朵花，得先从相机里挑出一张张能用的图。采集、标注、训练，最后还得装回车上。","letter":{"question":"给授粉小车挑训练照，你会先标哪一批？","choices":["连拍的 1,000 张相似照片","光线、角度各异的 300 张"],"correct":1,"explanation":"连拍的花几乎没变，画框的工作却多了好几倍。换个角度，再去阴影里拍几张，小车能见到更多不同的花。","anchor":"2-YOLOv5使用和部署"}}],"number":"01"},{"name":"药房","x":0.382,"icon":"cross","greeting":"双车出发！","notes":[{"stop":1,"title":"从单车调试到双车联调，智慧药房机器人比赛复盘","category":"比赛复盘","date":"2026-07-23","url":"/2026/07/23/智慧药房机器人比赛参赛复盘/","cover":"/img/covers/notebook/20261105/pharmacy-dual-robots.webp","teaser":"一台车挪了几步，另一台车在地图上也跟着跑。从单车调试到双车交接，联调时出了哪些意外？","letter":{"question":"车 2 没动，地图上却跟着车 1 跑。哪路数据串了？","choices":["里程计数据","药房的识别结果"],"correct":0,"explanation":"车 2 读到了车 1 的里程计。改回自己的数据，地图上的车 2 就不乱跑了。","anchor":"7-月-15-日，从一辆车扩展到两辆车"}},{"stop":1,"title":"国三之后，我没有继续调速度，而是把智慧药房比赛做成了一套工作流","category":"工程复盘","date":"2026-07-30","url":"/2026/07/30/国三之后我把智慧药房比赛做成了一套工作流/","cover":"/img/covers/notebook/20261105/pharmacy-workflow.webp","teaser":"速度再快一点，还是让下一次出错时有据可查？比赛结束后，我把调车的步骤重新理了一遍。","letter":{"question":"限速从 0.70 提到 0.75 米每秒，过弯也更快了吗？","choices":["确实快了","反而慢了"],"correct":1,"explanation":"那次对照里，8 段纯导航合计快了约 1.82 秒，C、A、B 几个弯段却更慢。后来还是选了 0.70。","anchor":"2-最高速度更高，整圈不一定更快"}}],"number":"02"},{"name":"赛场","x":0.62,"icon":"flag","greeting":"赛场见！","notes":[{"stop":2,"title":"睿抗：从初赛到国一","category":"成长记录","date":"2026-08-27","url":"/2026/08/27/睿抗：从初赛到国一/","cover":"/img/covers/notebook/ruikang-competition.webp","teaser":"十天学仿真，换系统，调导航。从初赛到决赛，这台小车和我都走了不少弯路。","letter":{"question":"第一次在仿真里搭赛场，通道窄得离谱。漏算了什么？","choices":["墙本身的厚度","轮胎的宽度"],"correct":0,"explanation":"江南量了墙与墙之间的距离，却忘了墙也占地方。把墙厚算进去再搭一遍，通道就对了。","anchor":"“？？？怎么这么窄？”"}},{"stop":2,"title":"睿抗赛里，我给机器人做了四套视觉方案","category":"工程实践","date":"2026-08-25","url":"/2026/08/25/睿抗赛四套视觉方案/","cover":"/img/covers/notebook/20261105/ruikang-vision-studies.webp","teaser":"从认识锥筒到尽量不压黄线，摄像头看到的东西，最后是怎么影响小车路线的？","letter":{"question":"深度相机看黄线，哪张图负责找出黄色？","choices":["深度图","彩色图"],"correct":1,"explanation":"先从彩色图里挑出黄色，再去深度图的对应位置读距离。两张图各回答一个问题：哪里是黄线？离车多远？","anchor":"第四套视觉方案，把黄线变成导航偏好"}},{"stop":2,"title":"睿抗赛94分复盘：从点5绕行79秒，到赛前测试的那次求助","category":"比赛复盘","date":"2026-08-21","url":"/2026/08/21/睿抗赛94分复盘/","cover":"/img/covers/notebook/20261105/ruikang-route-review.webp","teaser":"点 5 绕行花了 79 秒。试过几套更复杂的方案，为什么上场时又换回了纯点位？","letter":{"question":"点 5 绕了近 79 秒，回看录像，哪个细节让排查换了方向？","choices":["雷达点和地图上的墙错开了","画面上的计时器慢了一拍"],"correct":0,"explanation":"地图上的墙和雷达看到的墙没对齐。沿着这条线索往回查，发现小车转弯时，实际转角和里程计估算的对不上。","anchor":"8月1日：点5走了79秒"}},{"stop":2,"title":"机器人是一点一点调出来的","category":"成长记录","date":"2026-10-12","url":"/2026/10/12/智能车项目经验与比赛流程/","cover":"/img/covers/notebook/20261105/robot-growth.webp","teaser":"从第一次装 Ubuntu，到后来整天跟着车跑。做了几场比赛，我想把那些没跑通的日子也记下来。","letter":{"question":"江南为什么开始认真用 Git 管比赛代码？","choices":["群里传的版本多到分不清","为了给项目主页添一张图"],"correct":0,"explanation":"那时靠 QQ 群传文件，电脑里存了一份又一份。连自己都说不准哪份才是对的，才开始学着留版本、看差异。","anchor":""}}],"number":"03"},{"name":"工位","x":0.865,"icon":"tools","greeting":"回工位坐坐？","notes":[{"stop":3,"title":"关于这几个月来的ai使用体验和感想","category":"成长记录","date":"2026-11-25","url":"/2026/11/25/ai-use-experience-2026/","cover":"/img/posts/ai-use-experience-2026/cover-warm-desk.webp","teaser":"从 7 月写下上一篇感想到 11 月，我又换了些模型和用法。有些看法变了，有些没有。","letter":{"question":"AI 做事更快了，江南怎么反而觉得更累了？","choices":["每天都在等模型出结果","要学的和想做的都变多了"],"correct":1,"explanation":"一边学原理，才能判断方向对不对；一边还得学怎么用工具。效率上去了，接到的事和自己想做的事也多了。","anchor":"还有，为什么我反而更累了？"}},{"stop":3,"title":"从Ctrl+V工程师到让AI自己调小车，我的AI使用体验","category":"成长记录","date":"2026-07-24","url":"/2026/07/24/AI使用感受/","cover":"/img/covers/notebook/20261105/ai-feedback-loop.webp","teaser":"从复制报错，到让 AI 参与实车测试。变化最大的，是我怎么提问题、看结果和做决定。","letter":{"question":"最初找 AI 帮忙，到后来让它参与调车，最大的变化是什么？","choices":["一次能贴更长的代码","能把测试结果带回来再改"],"correct":1,"explanation":"最早是把报错贴过去等答案。后来江南先限定目标和停止条件，再让工具根据实际测试结果调整，最后由人判断。","anchor":"回头看：我学会的不是“把事情都交给-AI”"}},{"stop":3,"title":"ISCC 竞赛：模拟微型工厂赛道经验分享","category":"比赛复盘","date":"2026-01-28","url":"/2026/01/28/ISCC微型工厂模拟赛道经验分享/","cover":"/img/covers/notebook/20261105/iscc-secure-factory.webp","teaser":"两个半小时，三个人，一条模拟产线。第一次录制，怎么就只剩两分钟余量了？","letter":{"question":"第一次录制明明赶上了，为什么还要再录一遍？","choices":["只剩两分钟，余量太小","忘了录下整个操作过程"],"correct":0,"explanation":"限时两个半小时，第一次完成时已经过了 2 小时 28 分。再卡一下就可能超时，大家决定把流程练熟再录一次。","anchor":"5-问题与第二次录制"}}],"number":"04"}]</script>
+</section>
+
+<div class="home-layout">
+  <section class="home-latest" aria-labelledby="latest-title">
+    <div class="section-title"><div><span class="eyebrow">LATEST NOTES</span><h2 id="latest-title">最新手记</h2></div><a class="text-link" href="/archives/">全部文章 ↗</a></div>
+    <div class="post-grid"><article class="post-card">
+    <a class="post-card-cover" href="/2026/11/25/ai-use-experience-2026/"><img src="/img/posts/ai-use-experience-2026/cover-warm-desk.webp" alt="关于这几个月来的ai使用体验和感想封面" width="1200" height="675" loading="lazy"><span class="image-tag">成长记录</span></a>
+    <div class="post-card-body"><div class="card-meta"><time datetime="2026-11-25">2026.11.25</time><span>LOG 012</span></div><h3><a href="/2026/11/25/ai-use-experience-2026/">关于这几个月来的ai使用体验和感想</a></h3><p>这几个月来的 AI 使用体验：我用过的模型和工具、几种工作方式，还有用下来的一些感想。</p><div class="card-bottom"><span>AI编程 / Codex</span><a href="/2026/11/25/ai-use-experience-2026/" aria-label="阅读关于这几个月来的ai使用体验和感想">阅读全文 ↗︎</a></div></div>
+  </article><article class="post-card">
+    <a class="post-card-cover" href="/2026/10/12/智能车项目经验与比赛流程/"><img src="/img/covers/notebook/20261105/robot-growth.webp" alt="机器人是一点一点调出来的封面，AI 概念插画" width="1200" height="675" loading="lazy"><span class="image-tag">成长记录</span></a>
+    <div class="post-card-body"><div class="card-meta"><time datetime="2026-10-12">2026.10.12</time><span>LOG 011</span></div><h3><a href="/2026/10/12/智能车项目经验与比赛流程/">机器人是一点一点调出来的</a></h3><p>从跟着老师接触比赛、看视频边学边做，到授粉模型、药房双车与睿抗实车调试，回看一次次失败、修改与取舍，记录智能车比赛中的真实成长。</p><div class="card-bottom"><span>AI编程 / ROS</span><a href="/2026/10/12/智能车项目经验与比赛流程/" aria-label="阅读机器人是一点一点调出来的">阅读全文 ↗︎</a></div></div>
+  </article><article class="post-card">
+    <a class="post-card-cover" href="/2026/08/27/睿抗：从初赛到国一/"><img src="/img/covers/notebook/ruikang-competition.webp" alt="睿抗：从初赛到国一封面，AI 概念插画" width="1200" height="675" loading="lazy"><span class="image-tag">成长记录</span></a>
+    <div class="post-card-body"><div class="card-meta"><time datetime="2026-08-27">2026.08.27</time><span>LOG 010</span></div><h3><a href="/2026/08/27/睿抗：从初赛到国一/">睿抗：从初赛到国一</a></h3><p>从十天速成Gazebo，到独立排查导航、迁移Noetic并集成视觉任务，再到94分与全国总决赛一等奖，记录一路的技术进步与个人成长。</p><div class="card-bottom"><span>AI编程 / ROS</span><a href="/2026/08/27/睿抗：从初赛到国一/" aria-label="阅读睿抗：从初赛到国一">阅读全文 ↗︎</a></div></div>
+  </article><article class="post-card">
+    <a class="post-card-cover" href="/2026/08/25/睿抗赛四套视觉方案/"><img src="/img/covers/notebook/20261105/ruikang-vision-studies.webp" alt="睿抗赛里，我给机器人做了四套视觉方案封面，AI 概念插画" width="1200" height="675" loading="lazy"><span class="image-tag">工程实践</span></a>
+    <div class="post-card-body"><div class="card-meta"><time datetime="2026-08-25">2026.08.25</time><span>LOG 009</span></div><h3><a href="/2026/08/25/睿抗赛四套视觉方案/">睿抗赛里，我给机器人做了四套视觉方案</a></h3><p>从YOLO人员识别、RGB锥筒计数，到反坦克雷三维定位和黄线软约束，复盘睿抗智能侦察车四套视觉方案的真实演进。</p><div class="card-bottom"><span>ROS / 计算机视觉</span><a href="/2026/08/25/睿抗赛四套视觉方案/" aria-label="阅读睿抗赛里，我给机器人做了四套视觉方案">阅读全文 ↗︎</a></div></div>
+  </article></div>
+  </section>
+  <section class="home-featured" aria-labelledby="featured-title">
+    <div class="section-title"><div><span class="eyebrow">FEATURED NOTE</span><h2 id="featured-title">精选复盘</h2></div></div>
+    <article class="feature-note">
+      <a class="cover" href="/2026/08/21/睿抗赛94分复盘/"><img src="/img/covers/notebook/20261105/ruikang-route-review.webp" width="1200" height="675" alt="睿抗复盘：决赛方案是怎么定下来的封面，AI 概念插画" loading="lazy"></a>
+      <div class="feature-copy">
+        <div class="feature-meta"><span class="category">比赛复盘</span><time datetime="2026-08-21">2026.08.21</time></div>
+        <h2><a href="/2026/08/21/睿抗赛94分复盘/">睿抗复盘：决赛方案是怎么定下来的</a></h2>
+        <p>对比睿抗智能侦察车从硬编码交接、点9恢复、两代黄线方案到Noetic 43点路线和纯点位决赛版本的实车证据与最终取舍。</p>
+        <a class="text-link" href="/2026/08/21/睿抗赛94分复盘/">进入完整复盘 ↗</a>
+      </div>
+    </article>
     <details class="tuning-player" data-tuning-player>
-      <summary><svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 3 15 9-15 9Z" fill="currentColor" stroke-linejoin="round"/></svg><span class="watch-label">看一段调车日常</span><span class="return-label">收起短片，返回试验场</span><span class="film-duration">00:50</span></summary>
+      <summary><svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 3 15 9-15 9Z" fill="currentColor" stroke-linejoin="round"/></svg><span class="watch-label">看一段调车日常</span><span class="return-label">收起短片</span><span class="film-duration">00:50</span></summary>
       <figure class="tuning-screen"><video controls playsinline preload="none" poster="/img/workshop/tuning-film-poster.webp" width="1280" height="720" aria-label="播放机器人调试日常短片" aria-describedby="tuning-video-caption">
         <source src="/media/tuning-workshop.mp4" type="video/mp4">
         <track kind="captions" src="/media/tuning-workshop.zh-CN.vtt" srclang="zh-CN" label="声音说明">
         您的浏览器不支持视频播放，可<a href="/media/tuning-workshop.mp4" download>下载短片 MP4</a>观看。
       </video><figcaption id="tuning-video-caption"><strong>工位日常</strong><small>50秒无对白概念短片 · 非比赛实录</small></figcaption></figure>
     </details>
-  </figure>
-</section>
+    <a class="text-link" href="/about/">关于我与联系方式 ↗</a>
+  </section>
+</div>
 <section class="selected-projects" aria-labelledby="selected-title">
   <div class="home-feature-spread">
     <section class="result-strip" aria-label="团队结果与站内记录">
       <strong>团队参赛成果 <span aria-hidden="true">／</span></strong>
+      <a href="/projects/ruikang/"><svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0Zm5 12v5m-4 1h8M7 5H3v3a4 4 0 0 0 4 4m10-7h4v3a4 4 0 0 1-4 4"/></svg><span>睿抗 · 全国总决赛一等奖</span></a>
       <a href="/projects/#project-yolov5"><svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><circle cx="12" cy="9" r="3"/><path d="m8 14-3 7 6-2m5-5 3 7-6-2"/></svg><span>智慧农业 · 全国总决赛一等奖</span></a>
       <a href="/projects/"><svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5Zm0 5 10 5 10-5M2 17l10 5 10-5"/></svg><b>4</b> 个项目档案</a>
       <a href="/archives/"><svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h9l5 5v15H5Zm9 0v6h5M8 12h8M8 16h8M8 19h5"/></svg><b>10</b> 篇技术手记</a>
@@ -123,22 +318,6 @@
       <div class="selected-project-links"><a class="text-link" href="/projects/yolov5/">项目档案 ↗</a></div>
     </div></article></div>
 </section>
-<div class="home-layout"><div class="home-main">
-  <section class="home-featured"><div class="section-title"><div><span class="eyebrow">FEATURED NOTE</span><h2>值得展开的一次复盘</h2></div><span class="section-index">01</span></div><article class="feature-note"><a class="cover" href="/2026/08/21/睿抗赛94分复盘/"><img src="/img/covers/notebook/20261105/ruikang-route-review.webp" width="1200" height="675" alt="睿抗复盘：决赛方案是怎么定下来的封面，AI 概念插画" loading="lazy"></a><div class="feature-copy"><div class="feature-meta"><span class="category">比赛复盘</span><time datetime="2026-08-21">2026.08.21</time></div><h2><a href="/2026/08/21/睿抗赛94分复盘/">睿抗复盘：决赛方案是怎么定下来的</a></h2><p>对比睿抗智能侦察车从硬编码交接、点9恢复、两代黄线方案到Noetic 43点路线和纯点位决赛版本的实车证据与最终取舍。</p><a class="text-link" href="/2026/08/21/睿抗赛94分复盘/">进入完整复盘 ↗</a></div></article></section>
-  <section class="home-latest"><div class="section-title"><div><span class="eyebrow">LATEST NOTES</span><h2>最近写下的事</h2></div><a class="text-link" href="/archives/">全部手记 ↗</a></div><div class="post-grid"><article class="post-card" >
-    <a class="post-card-cover" href="/2026/11/25/ai-use-experience-2026/"><img src="/img/posts/ai-use-experience-2026/cover-warm-desk.webp" alt="关于这几个月来的ai使用体验和感想封面" width="1200" height="675" loading="lazy"><span class="image-tag">成长记录</span></a>
-    <div class="post-card-body"><div class="card-meta"><time datetime="2026-11-25">2026.11.25</time><span>LOG 012</span></div><h3><a href="/2026/11/25/ai-use-experience-2026/">关于这几个月来的ai使用体验和感想</a></h3><p>这几个月来的 AI 使用体验：我用过的模型和工具、几种工作方式，还有用下来的一些感想。</p><div class="card-bottom"><span>AI编程 / Codex</span><a href="/2026/11/25/ai-use-experience-2026/" aria-label="阅读关于这几个月来的ai使用体验和感想">阅读全文 ↗︎</a></div></div>
-  </article><article class="post-card" >
-    <a class="post-card-cover" href="/2026/10/12/智能车项目经验与比赛流程/"><img src="/img/covers/notebook/20261105/robot-growth.webp" alt="机器人是一点一点调出来的封面，AI 概念插画" width="1200" height="675" loading="lazy"><span class="image-tag">成长记录</span></a>
-    <div class="post-card-body"><div class="card-meta"><time datetime="2026-10-12">2026.10.12</time><span>LOG 011</span></div><h3><a href="/2026/10/12/智能车项目经验与比赛流程/">机器人是一点一点调出来的</a></h3><p>从跟着老师接触比赛、看视频边学边做，到授粉模型、药房双车与睿抗实车调试，回看一次次失败、修改与取舍，记录智能车比赛中的真实成长。</p><div class="card-bottom"><span>AI编程 / ROS</span><a href="/2026/10/12/智能车项目经验与比赛流程/" aria-label="阅读机器人是一点一点调出来的">阅读全文 ↗︎</a></div></div>
-  </article><article class="post-card" >
-    <a class="post-card-cover" href="/2026/08/27/睿抗：从初赛到国一/"><img src="/img/covers/ruikang-national-first.jpg" alt="睿抗：从初赛到国一封面" width="1200" height="675" loading="lazy"><span class="image-tag">成长记录</span></a>
-    <div class="post-card-body"><div class="card-meta"><time datetime="2026-08-27">2026.08.27</time><span>LOG 010</span></div><h3><a href="/2026/08/27/睿抗：从初赛到国一/">睿抗：从初赛到国一</a></h3><p>从十天速成Gazebo，到独立排查导航、迁移Noetic并集成视觉任务，再到94分与全国总决赛一等奖，记录一路的技术进步与个人成长。</p><div class="card-bottom"><span>AI编程 / ROS</span><a href="/2026/08/27/睿抗：从初赛到国一/" aria-label="阅读睿抗：从初赛到国一">阅读全文 ↗︎</a></div></div>
-  </article><article class="post-card" >
-    <a class="post-card-cover" href="/2026/08/25/睿抗赛四套视觉方案/"><img src="/img/covers/notebook/20261105/ruikang-vision-studies.webp" alt="睿抗赛里，我给机器人做了四套视觉方案封面，AI 概念插画" width="1200" height="675" loading="lazy"><span class="image-tag">工程实践</span></a>
-    <div class="post-card-body"><div class="card-meta"><time datetime="2026-08-25">2026.08.25</time><span>LOG 009</span></div><h3><a href="/2026/08/25/睿抗赛四套视觉方案/">睿抗赛里，我给机器人做了四套视觉方案</a></h3><p>从YOLO人员识别、RGB锥筒计数，到反坦克雷三维定位和黄线软约束，复盘睿抗智能侦察车四套视觉方案的真实演进。</p><div class="card-bottom"><span>ROS / 计算机视觉</span><a href="/2026/08/25/睿抗赛四套视觉方案/" aria-label="阅读睿抗赛里，我给机器人做了四套视觉方案">阅读全文 ↗︎</a></div></div>
-  </article></div></section>
-</div><aside class="home-aside"><section class="reading-path"><details open data-responsive-details><summary>从这里开始读 <span class="eyebrow">READING ROUTE</span></summary><div><a href="/2026/08/27/睿抗：从初赛到国一/"><span>01</span><div><strong>完整经历</strong><small>从初赛到国一</small></div><b aria-hidden="true">↗</b></a><a href="/2026/08/21/睿抗赛94分复盘/"><span>02</span><div><strong>工程取舍</strong><small>决赛方案复盘</small></div><b aria-hidden="true">↗</b></a><a href="/2026/08/25/睿抗赛四套视觉方案/"><span>03</span><div><strong>技术深入</strong><small>四套视觉方案</small></div><b aria-hidden="true">↗</b></a></div></details></section><section class="aside-note"><span class="eyebrow">ABOUT THE NOTEBOOK</span><p>做选择，<br>也留下依据。</p><a class="text-link" href="/about/">关于我与联系方式 ↗</a></section></aside></div>
 </main>
   <footer class="site-footer container"><span>© 2026 江南<span class="footer-note">把机器人调通，也把过程写清楚。</span></span><nav aria-label="更多内容"><a href="/categories/">分类</a><a href="/tags/">标签</a><a href="/downloads/">资源</a><a href="/music/">音乐</a></nav></footer>
   <div class="pet-workstation container" aria-label="小江的纸边工位"><div class="pet-station-copy"><span>COMPANION / 纸边工位</span><p>读到这里，歇一会儿。</p><small>小江在这里陪你。点开小菜单，或把她拖到喜欢的位置。</small></div>

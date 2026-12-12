@@ -195,7 +195,8 @@
   };
   const dock = () => {
     if (hidden) return;
-    if (innerWidth <= 760) { dockInFlow(); return; }
+    // The reading map already has a seated guide. Don't float a second one over it.
+    if (innerWidth <= 760 || document.getElementById('reading-map')) { dockInFlow(); return; }
     const column = textColumn();
     const maxW = Math.min(170, Math.floor((innerHeight - 80) * 2 / 3));
     const rects = protectedRects();

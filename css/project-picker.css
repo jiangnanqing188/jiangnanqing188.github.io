@@ -1,33 +1,117 @@
-/* Wide project covers share one opening, like a strip of contact prints. */
-.project-picker { margin: 0 0 28px; padding: 0 0 14px; border-bottom: 1px solid var(--lab-rule); }
-.project-picker-head, .project-picker-caption { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 20px; }
-.project-picker-head { margin-bottom: 10px; }
-.project-picker-head h2 { margin: 0; font-size: 19px; }
-.project-picker-head > span, .project-picker-caption small { color: var(--lab-muted); font-size: 12px; }
-.project-picker-strip { display: flex; min-width: 0; height: clamp(180px, 24vw, 350px); gap: 6px; }
-.project-picker-frame { position: relative; min-width: 0; flex: 1 1 0; isolation: isolate; overflow: clip; border: 0; border-radius: 5px; padding: 0; background: var(--lab-inset); cursor: pointer; touch-action: pan-y; }
+/* A single contact sheet: the left index opens one of the four prints on the right. */
+.project-picker {
+  display: grid;
+  grid-template: 'index strip' auto 'index caption' auto / minmax(194px, 23%) minmax(0, 1fr);
+  gap: 16px clamp(22px, 3vw, 46px);
+  padding-block: 28px 32px;
+}
+.project-picker-index { grid-area: index; display: grid; grid-auto-rows: 1fr; gap: 4px; }
+.project-picker-choice {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.5vw, 22px);
+  min-height: 44px;
+  padding: 6px clamp(10px, 1.5vw, 20px);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--lab-rule-soft);
+  text-align: left;
+  color: var(--lab-blue);
+  font: 700 clamp(1rem, 1.45vw, 1.25rem)/1.5 var(--lab-display);
+}
+.project-picker-choice > span { color: var(--lab-warm); font: italic 1.05em var(--lab-display); }
+.project-picker-choice .field-icon { margin-left: auto; width: 18px; height: 18px; flex: none; }
+.project-picker-choice:hover { background: var(--lab-raised); }
+.project-picker-choice[data-preview] { color: var(--lab-blue-ink); background: var(--lab-blue-deep); border-color: transparent; border-radius: 4px; }
+.project-picker-choice[data-preview] > span { color: inherit; }
+.project-picker-choice[data-preview] .field-icon { transform: rotate(45deg); }
+.project-picker-strip {
+  grid-area: strip;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 3.42;
+  gap: 6px;
+  padding: 6px;
+  background: var(--lab-panel);
+  border: 1px solid var(--lab-rule-soft);
+  box-shadow: 0 3px 5px rgb(var(--lab-scrim) / .07);
+}
+.project-picker-frame { position: relative; min-width: 0; flex: 1 1 0; overflow: clip; background: var(--lab-inset); cursor: pointer; touch-action: pan-y pinch-zoom; }
 .project-picker-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* Thumbnails fill their slots; the open frame shows the entire illustration. */
 .project-picker-frame[data-preview] img { object-fit: contain; }
-.project-picker-frame > span { position: absolute; bottom: 8px; left: 8px; border-radius: 2px; padding: 3px 6px; background: rgb(var(--lab-scrim) / .88); color: var(--lab-on-photo); font: 600 11px/1.2 var(--lab-mono); }
+.project-picker-frame > span { position: absolute; bottom: 8px; left: 8px; border-radius: 2px; padding: 3px 6px; background: rgb(var(--lab-scrim) / .88); color: var(--lab-on-photo); font: 600 .7rem/1.2 var(--lab-mono); }
 .project-picker-frame[data-preview] > span { background: var(--lab-paper); color: var(--lab-ink); }
-/* Paper index tabs stay legible even when an image folds down to a narrow strip. */
-.project-picker-index { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-width: 640px; margin-top: 8px; }
-.project-picker-choice { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 5px 9px; border: 1px solid var(--lab-rule); border-radius: var(--r-control); background: transparent; color: var(--lab-blue); cursor: pointer; text-align: left; font: 600 13px/1.35 var(--lab-sans); }
-.project-picker-choice > span { flex: none; font: 11px/1.2 var(--lab-mono); }
-.project-picker-choice[data-preview] { border-color: var(--lab-blue-deep); background: var(--lab-blue-deep); color: var(--lab-blue-ink); }
-.project-picker-choice:hover, .project-picker-choice[data-preview] { text-decoration: underline; text-underline-offset: 3px; }
-.project-picker-caption { align-items: start; min-height: 65px; margin-top: 8px; }
-.project-picker-caption strong { display: block; font: 700 clamp(17px, 2vw, 22px)/1.4 var(--lab-display); color: var(--lab-blue); }
-.project-picker-caption .text-link { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-top: 0; font-size: 14px; white-space: nowrap; }
-.project-picker-caption .field-icon { width: 14px; height: 14px; }
+.project-picker-caption {
+  grid-area: caption;
+  display: grid;
+  grid-template: 'title prize link' auto 'role prize link' auto / minmax(0, 1fr) auto auto;
+  gap: 4px 24px;
+  align-items: center;
+}
+.project-picker-caption strong { grid-area: title; color: var(--lab-blue); font: 700 clamp(1.2rem, 1.9vw, 1.625rem)/1.4 var(--lab-display); text-wrap: balance; }
+.project-picker-caption small { grid-area: role; font-size: .875rem; line-height: 1.6; color: var(--lab-muted); }
+.project-picker-caption .project-prize { grid-area: prize; }
+.project-picker-caption .button { grid-area: link; white-space: nowrap; }
+.project-picker-caption .button .field-icon { width: 16px; height: 16px; flex: none; }
+.project-prize { display: flex; align-items: center; gap: .35em; color: var(--lab-warm); font: 700 .9rem/1.6 var(--lab-display); }
+.project-prize .field-icon { flex: none; width: 1.25em; height: 1.25em; }
+
+/* Compact dossiers remain fully linked even without the interactive preview. */
+.project-index { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 4vw, 56px); }
+.project-index > header { grid-column: 1/-1; display: flex; align-items: baseline; gap: 16px; padding-block: 20px 12px; border-top: 2px solid var(--lab-blue); }
+.project-index h2 { font-size: 1.5rem; color: var(--lab-blue); }
+.project-index > header span, .project-list-copy small, .project-list-extra > span { color: var(--lab-muted); font: .78rem/1.7 var(--lab-sans); }
+.project-list-item { display: grid; grid-template-rows: auto 1fr auto; gap: 12px; border-top: 1px solid var(--lab-rule-soft); padding-block: 24px 18px; }
+.project-list-item .project-cover {
+  display: grid;
+  grid-template-columns: clamp(90px, 9vw, 106px) minmax(0, 1fr);
+  gap: 22px;
+  align-items: center;
+  overflow: visible;
+}
+/* A detail on a small stamp, distinct from the full prints in the strip. */
+.project-stamp { position: relative; padding: 5px; background: var(--lab-panel); border: 1px dashed var(--lab-rule); }
+.project-stamp img { aspect-ratio: 1; }
+#project-ruikang .project-stamp img { object-position: 15% center; }
+.project-stamp .project-cover-tab { inline-size: 26px; block-size: 24px; }
+.project-list-copy h3 { font-size: clamp(1.2rem, 1.6vw, 1.4rem); margin: 2px 0 6px; text-wrap: balance; }
+.project-list-item .project-cover:hover h3, .project-list-extra a:hover { text-decoration: underline; text-underline-offset: 5px; }
+.project-role { font-size: .95rem; }
+.project-list-description { font-size: 1rem; color: var(--lab-muted); }
+.project-list-extra { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.project-list-extra > span { text-wrap: balance; }
+.project-list-extra > span > span { white-space: nowrap; }
+.project-list-extra a { display: inline-flex; align-items: center; min-height: 44px; flex: none; gap: 6px; color: var(--lab-blue); font: 700 .94rem var(--lab-display); }
+.project-list-extra .field-icon { flex: none; width: 16px; height: 16px; }
+@media (max-width: 1100px) {
+  .project-picker-caption { grid-template: 'title link' auto 'role link' auto 'prize link' auto / minmax(0, 1fr) auto; }
+  .project-list-item .project-cover { gap: 16px; }
+}
+@media (max-width: 880px) {
+  .project-index { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 760px) {
-  .project-picker { margin-bottom: 22px; padding-bottom: 9px; }
-  .project-picker-head h2 { font-size: 17px; }
-  .project-picker-head > span, .project-picker-caption small { font-size: 11px; }
-  .project-picker-strip { height: clamp(96px, 27vw, 175px); gap: 4px; }
+  .project-picker { grid-template: 'strip' auto 'index' auto 'caption' auto / minmax(0, 1fr); gap: 12px; padding-block: 16px 20px; }
+  .project-picker-strip { gap: 4px; padding: 4px; aspect-ratio: 3.15; }
   .project-picker-frame { min-width: 44px; }
-  .project-picker-frame > span { left: 4px; bottom: 4px; padding-inline: 4px; font-size: 10px; }
-  .project-picker-index { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .project-picker-caption .text-link { font-size: 12px; }
+  .project-picker-frame > span { left: 4px; bottom: 4px; padding-inline: 4px; font-size: .625rem; }
+  .project-picker-index { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
+  .project-picker-choice { font-size: .94rem; gap: 8px; padding-inline: 9px; }
+  .project-picker-choice .field-icon { width: 14px; height: 14px; }
+  .project-picker-caption { grid-template-areas: 'title title' 'role link' 'prize link'; column-gap: 10px; }
+  .project-picker-caption strong { font-size: clamp(1rem, 4.6vw, 1.2rem); }
+  .project-picker-caption .button { font-size: .875rem; padding-inline: 12px; gap: 5px; }
+  .project-picker-caption small, .project-prize { font-size: .82rem; }
+  .project-index > header { padding-block: 16px 10px; }
+  .project-index h2 { font-size: 1.32rem; }
+  .project-list-item { padding-block: 16px 8px; gap: 10px; }
+  .project-list-item .project-cover { grid-template-columns: clamp(72px, 22vw, 94px) minmax(0, 1fr); gap: 14px; }
+  .project-list-copy small, .project-list-extra > span { font-size: .72rem; }
+  .project-role { font-size: .875rem; }
+  .project-list-description { font-size: .95rem; }
+}
+@media (max-width: 380px) {
+  .project-picker-choice { font-size: .875rem; padding-inline: 7px; }
+  .project-picker-choice .field-icon, .project-picker-caption .button .field-icon { display: none; }
 }
