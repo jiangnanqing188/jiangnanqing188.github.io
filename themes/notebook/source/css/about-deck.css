@@ -1,22 +1,55 @@
-/* Hallmark · editorial · component · extend the existing paper-and-ink theme. */
-/* Hallmark · pre-emit critique: P4 H4 E5 S3 R4 V4 · weakest: specificity; the cards now use this site's existing project drawings and responsibilities. */
-/* Field notes: the introduction leads, the archive stack is the only moving focus. */
-/* Card-swap perspective, paint order and easing adapted from Bencho (MIT). */
-.about-hero { max-width: 1180px; margin-inline: auto; padding: 24px 0 32px; gap: clamp(16px, 4vw, 64px); grid-template-columns: minmax(0, .46fr) minmax(0, .54fr); }
+/* A signed introduction opposite a sketchbook, separate from the project deck. */
+.about-hero, .about-layout { max-width: 1180px; margin-inline: auto; }
+.about-hero {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+  gap: clamp(30px, 5vw, 72px);
+  padding: clamp(38px, 4vw, 60px) 0;
+}
 .about-copy { min-width: 0; }
-.about-layout { max-width: 1180px; margin-inline: auto; }
-.about-greeting { color: var(--lab-muted); font: 14px/1.5 var(--lab-read); }
-.about-hero h1 { white-space: normal; overflow-wrap: break-word; margin: 12px 0 16px; }
-.about-hero .hero-identity { margin: 0; }
-.about-hero .about-lead { max-width: 24em; font: 400 clamp(16px, 1.4vw, 20px)/1.7 var(--lab-read); margin: 12px 0 16px; }
-.about-hero .about-motto { margin-bottom: 16px; }
-.about-hero .about-art { width: 100%; margin: 0; padding-top: 6px; }
-.about-hero .about-notebook { width: 100%; margin: 0; }
-.about-hero .about-avatar { left: 1%; top: 2%; width: 23%; }
-.about-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
-.about-hero-actions .button { white-space: nowrap; }
-.about-hero .about-hero-actions .text-link { font-size: 14px; min-height: 44px; }
+.about-greeting { display: flex; align-items: center; gap: 16px; color: var(--lab-blue); font: 700 1.05rem/1.6 var(--lab-display); }
+.about-greeting::after { content: ''; width: 52px; border-top: 1px solid var(--lab-rule); }
+.about-avatar { width: clamp(60px, 5.6vw, 78px); aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--lab-panel); box-shadow: 0 0 0 1px var(--lab-rule); }
+.about-hero h1 { font-size: clamp(2.5rem, 4vw, 3.75rem); margin: 12px 0 16px; text-wrap: balance; }
+.about-hero h1 span { color: var(--lab-warm); }
+.about-hero .hero-identity { font-size: clamp(.92rem, 1.25vw, 1.13rem); color: var(--lab-blue); }
+.about-lead { max-width: 26em; font-size: clamp(1rem, 1.4vw, 1.22rem); margin: 16px 0 22px; text-wrap: pretty; }
+.about-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+.about-hero-actions .text-link { font-size: .94rem; gap: 8px; overflow-wrap: anywhere; }
+.about-hero-actions .field-icon { flex: none; width: 20px; height: 20px; }
+.about-art {
+  --ruling: color-mix(in srgb, var(--lab-rule-soft) 38%, transparent);
+  position: relative;
+  padding: 8px 5% 16px;
+  border: 1px solid var(--lab-rule-soft);
+  box-shadow: 1px 4px 6px rgb(var(--lab-scrim) / .06);
+  background: linear-gradient(to right, var(--ruling) 1px, transparent 1px) 50% 50% / 23px 23px,
+    linear-gradient(var(--ruling) 1px, transparent 1px) 50% 50% / 23px 23px var(--lab-panel);
+  transform: rotate(1.4deg);
+}
+.about-notebook { width: 100%; }
+.about-art figcaption { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.about-art small { color: var(--lab-muted); font: .73rem/1.6 var(--lab-sans); }
+.about-motto { color: var(--lab-warm); font: 700 clamp(1rem, 1.45vw, 1.24rem)/1.6 var(--lab-display); transform: rotate(-3deg); }
+@media (max-width: 760px) {
+  .about-hero { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 22px 0 28px; }
+  .about-greeting { font-size: .95rem; gap: 12px; }
+  .about-avatar { width: 54px; }
+  .about-hero h1 { font-size: 2.2rem; margin: 8px 0 10px; }
+  .about-lead { font-size: 1rem; line-height: 1.75; max-width: none; margin: 12px 0 16px; }
+  .about-hero-actions { column-gap: 12px; }
+  .about-hero-actions .button { font-size: .875rem; padding-inline: 12px; gap: 6px; }
+  .about-hero-actions .text-link { font-size: .82rem; gap: 5px; }
+  .about-hero-actions .field-icon { width: 16px; height: 16px; }
+  .about-art { width: min(97%, 410px); justify-self: center; padding: 6px 12px 12px; }
+  .about-notebook { margin: 0 auto; width: 90%; min-height: 160px; object-fit: contain; }
+  .about-art small { font-size: .66rem; }
+  .about-motto { font-size: .92rem; padding-inline: 6px; }
+  .about-art::before { height: 17px; }
+}
 
+/* Card-swap perspective, paint order and easing adapted from Bencho (MIT). */
 .field-deck {
   --bencho-fill-slab: var(--lab-panel);
   --bencho-fill-on: var(--lab-ink);
@@ -80,17 +113,6 @@
   .field-deck-live { grid-template-columns: minmax(0, min(54%, 362px)) minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
-  .about-hero { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px 0 22px; }
-  .about-copy { display: block; }
-  .about-hero .about-motto { margin: 10px 0; }
-  .about-hero .about-hero-actions .field-icon { display: none; }
-  .about-hero-actions { column-gap: 16px; }
-  .about-hero-actions .button { padding-inline: 13px; font-size: 14px; }
-  .about-hero .about-hero-actions .text-link { font-size: 13px; }
-  .about-hero .about-art { grid-row: auto; height: 178px; max-width: 420px; justify-self: center; align-items: center; padding: 0; }
-  .about-hero .about-notebook { width: 81%; margin-inline-start: 0; height: 100%; }
-  .about-hero .about-avatar { top: 8px; left: auto; right: 2%; width: clamp(65px, 21vw, 95px); }
-  .about-art figcaption { bottom: 0; }
   .field-deck { padding: 16px 12px; margin-bottom: 24px; }
   .field-deck-intro p { margin-bottom: 0; }
   #about-card-swap { min-height: 358px; }

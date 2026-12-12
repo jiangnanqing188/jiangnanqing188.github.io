@@ -11,17 +11,16 @@ description: 江南的个人介绍、技术栈、成长经历、机器人项目�
 
 <section class="about-hero">
 <div class="about-copy">
-<span class="about-greeting">很高兴认识你</span>
+<div class="about-greeting"><img class="about-avatar" src="/img/avatar.jpg" alt="江南的原猫头像" width="240" height="240"><span>很高兴认识你</span></div>
 <h1>你好，我是江南<span>。</span></h1>
-<p class="about-motto brush-label">慢慢来，也能走很远。<span class="sketch-rays" aria-hidden="true"></span></p>
 <p class="hero-identity">长江大学 · 计算机科学与技术 · 大三</p>
-<p class="about-lead">关注机器人系统与 AI 应用。喜欢把陌生的问题一点点拆开，直到它能在真实世界里跑起来。</p>
+<p class="about-lead">我关注机器人系统与 AI 应用，平时做 ROS 导航、计算机视觉和系统集成。喜欢把陌生的问题一点点拆开，直到它能在真实世界里跑起来。</p>
 <div class="about-hero-actions">
 <a class="button" href="#field-deck">翻看项目手记 <span aria-hidden="true">↓</span></a>
 <a class="text-link" href="mailto:jiangnanqingwqw@163.com"><span data-field-icon="mail"></span>jiangnanqingwqw@163.com</a>
 </div>
 </div>
-<figure class="about-art"><img class="about-notebook" src="/img/fieldnotes/about-notebook-ce22731fe9.webp" alt="机器人手绘笔记本概念插画，非比赛实录" width="1536" height="1024"><img class="about-avatar" src="/img/avatar.jpg" alt="江南的原猫头像" width="240" height="240"><figcaption>概念插画 · 非比赛实录</figcaption></figure>
+<figure class="about-art"><img class="about-notebook" src="/img/fieldnotes/about-notebook-ce22731fe9.webp" alt="机器人手绘笔记本概念插画，非比赛实录" width="1536" height="1024"><figcaption><span class="about-motto brush-label">慢慢来，也能走很远。<span class="sketch-rays" aria-hidden="true"></span></span><small>概念插画 · 非比赛实录</small></figcaption></figure>
 </section>
 <div id="notebook-field-deck"></div>
 <div class="about-layout">

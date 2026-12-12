@@ -18,6 +18,8 @@
   <% if (page.path === 'index.html') { %>
   <link rel="stylesheet" href="<%- notebook_versioned_asset('/css/reading-map.css') %>">
   <script src="<%- notebook_versioned_asset('/js/reading-map.js') %>" defer></script>
+  <% } else { %>
+  <link rel="stylesheet" href="<%- notebook_versioned_asset('/css/inner.css') %>">
   <% } %>
   <% if (page.path === 'about/index.html') { %>
   <link rel="stylesheet" href="<%- notebook_versioned_asset('/css/about-deck.css') %>">

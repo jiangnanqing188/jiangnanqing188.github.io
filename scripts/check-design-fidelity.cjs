@@ -440,6 +440,20 @@ async function main() {
         const shown = await page.locator('[data-note]:visible').evaluateAll(rows => rows.map(row => row.dataset.category));
         assert.ok(shown.length > 0 && shown.length < original);
         assert.ok(shown.every(category => category === '成长记录'));
+        const view = name => page.getByRole('group', {name: '文章显示方式'}).getByRole('button', {name});
+        const matches = () => page.locator('[data-note]:visible a').evaluateAll(links => links.map(a => a.pathname));
+        const filteredPaths = await matches();
+        if (label === 'desktop') { await view('目录').focus(); await page.keyboard.press('Enter'); }
+        else await view('目录').tap();
+        assert.equal(await view('目录').getAttribute('aria-pressed'), 'true');
+        assert.deepEqual(await matches(), filteredPaths, 'Directory keeps the same filtered links and order');
+        assert.equal(await page.locator('.archive-photo:visible').count(), 0);
+        assert.equal(await page.locator('[data-note] h3:visible').count(), shown.length);
+        await noOverflow(page, `${label} archive directory`);
+        await page.screenshot({path: path.join(qa, `${label}-archive-directory.png`)});
+        await view('图文').click();
+        assert.deepEqual(await matches(), filteredPaths);
+        assert.equal(await page.locator('.archive-photo:visible').count(), shown.length);
         await page.locator('[data-theme-toggle]').click();
         await stableDarkTheme(page);
         await noOverflow(page, `${label} dark archive`);
@@ -448,6 +462,13 @@ async function main() {
         await visit(page, '/2026/01/29/YOLOv5模型训练/');
         await noOverflow(page, `${label} reading`);
         await page.screenshot({path: path.join(qa, `${label}-reading-dark.png`)});
+        const verification = page.locator('.verification');
+        assert.ok(await verification.locator('.lab-repro').isHidden());
+        await verification.locator('summary').click();
+        assert.ok(await verification.locator('.lab-repro').isVisible());
+        assert.ok(await verification.locator('.entry-facts').isVisible());
+        await noOverflow(page, `${label} expanded verification`);
+        await verification.locator('summary').click();
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {origin: base});
         const figure = page.locator('.prose figure.highlight').last();
         const copy = figure.getByRole('button', {name: '复制这段代码'});
@@ -813,11 +834,15 @@ async function main() {
     await group('Project name index is readable and updates the full cover and archive link', async () => {
       const projects = [['睿抗侦察车', '睿抗智能侦察车', 'ruikang'], ['智慧药房', '智慧药房双车系统', 'pharmacy'],
         ['智慧农业视觉', '智慧农业 · YOLOv5 视觉训练', 'yolov5'], ['ISCC 微型工厂', 'ISCC 微型工厂', 'iscc']];
-      for (const width of [320, 390, 1440]) await withPage({width, height: 844}, true, async page => {
+      const widths = [320, 390, 820, 1101, 1440];
+      for (const width of widths) await withPage({width, height: 844}, true, async page => {
         await visit(page, '/projects/');
         const index = page.getByRole('group', {name: '按项目名称选择预览', exact: true});
         const link = page.locator('[data-picker-link]');
         const frames = page.locator('.project-picker-frame');
+        const captionPosition = () => page.evaluate(() => ['[data-picker-link]', '.project-index'].map(selector =>
+          Math.round(document.querySelector(selector).getBoundingClientRect().top + scrollY)));
+        const start = await captionPosition();
         assert.equal(await index.getByRole('button').count(), 4);
         for (const [i, [short, title, id]] of projects.entries()) {
           const choice = index.getByRole('button', {name: short, exact: true});
@@ -827,7 +852,10 @@ async function main() {
           await choice.click();
           assert.equal(await link.getAttribute('href'), `/projects/${id}/`);
           assert.equal(await page.locator('[data-picker-title]').innerText(), title);
-          assert.ok(await page.locator('[data-picker-role]').innerText());
+          const item = page.locator(`#project-${id}`);
+          assert.equal(await page.locator('[data-picker-role]').innerText(), await item.locator('.project-role').innerText());
+          assert.equal(await page.locator('.project-picker-caption .project-prize').textContent(), await item.locator('.project-prize').textContent());
+          assert.deepEqual(await captionPosition(), start, `${width}px: selecting ${id} must not shift the action or index`);
           assert.equal(await index.locator('[aria-pressed="true"]').count(), 1);
           assert.equal(await choice.getAttribute('aria-pressed'), 'true');
           await fullProjectCover(frames.nth(i));
@@ -837,7 +865,7 @@ async function main() {
         assert.ok(linkBox.y + linkBox.height < 844, 'Archive action stays above the fold');
         await page.screenshot({path: path.join(qa, `named-project-picker-${width}.png`)});
       });
-      return {projectChoices: projects.length, widths: [320, 390, 1440]};
+      return {projectChoices: projects.length, widths};
     });
     await group('Bencho Rolling Counter rolls actual filter results, and rapid changes settle on the latest count', () => withPage({width: 1440, height: 1000}, true, async page => {
       await page.emulateMedia({reducedMotion: 'no-preference'});

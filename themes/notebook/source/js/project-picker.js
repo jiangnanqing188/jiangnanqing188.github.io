@@ -10,6 +10,7 @@
   if (!choices.length) return;
   const title = picker.querySelector('[data-picker-title]');
   const role = picker.querySelector('[data-picker-role]');
+  const award = picker.querySelector('[data-picker-award]');
   const link = picker.querySelector('[data-picker-link]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const bounce = 18;
@@ -55,6 +56,7 @@
     const data = choices[index].dataset;
     title.textContent = data.projectTitle;
     role.textContent = data.projectRole;
+    award.textContent = data.projectAward;
     link.href = data.projectHref;
     link.setAttribute('aria-label', `查看档案：${data.projectTitle}`);
     // The visible highlight follows the preview; aria-pressed still records the deliberate choice.
@@ -92,7 +94,5 @@
   });
   reduced.addEventListener('change', () => { if (reduced.matches) settle(); });
   show(selected, true);
-  // The accordion is now the leading illustration; leave a compact, complete list below.
-  picker.nextElementSibling.firstElementChild.classList.add('project-list-item--compact');
   picker.hidden = false;
 })();
