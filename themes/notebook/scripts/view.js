@@ -96,8 +96,6 @@ hexo.extend.generator.register('notebook-404', () => ({path:'404.html',layout:'4
 hexo.extend.helper.register('notebook_view', function(page) {
   if (String(page.path).startsWith('daily/')) return renderDaily(this.site.data.daily, this.theme.daily);
   const projects = array(this.site.data.projects);
-  const home = this.site.data.home || {};
-  const identity = array(home.identity);
   const representative = projects.find(project => project.id === 'ruikang');
   const achievements = array(this.site.data.achievements);
   const agricultureAward = achievements.find(award => award.id === 'agriculture');
@@ -105,7 +103,6 @@ hexo.extend.helper.register('notebook_view', function(page) {
   const categories = [...new Set(posts.map(p=>p.category))];
   const featured = posts.find(p=>p.id==='008') || posts[0];
   const featureTitle = featured?.id === '008' ? '睿抗复盘：决赛方案是怎么定下来的' : featured?.title;
-  const homeNotes = posts.filter(post => post !== featured).slice(0,4).map(post => postCard(post)).join('');
   const readingRoute = () => `<section class="reading-path"><details open data-responsive-details><summary>从这里开始读 <span class="eyebrow">READING ROUTE</span></summary><div>${[['010','完整经历','从初赛到国一'],['008','工程取舍','决赛方案复盘'],['009','技术深入','四套视觉方案']].map(([id,title,caption],i) => { const post = posts.find(item => item.id === id); return post ? `<a href="${postUrl(post)}"><span>${String(i+1).padStart(2,'0')}</span><div><strong>${title}</strong><small>${caption}</small></div><b aria-hidden="true">↗</b></a>` : ''; }).join('')}</div></details></section>`;
   const repro = post => this.notebook_repro(post);
   const entryFacts = post => `<div class="entry-facts">${[['日志状态',post.log_status],['运行系统',post.log_system],['关注问题',post.log_focus]].filter(([,value])=>value).map(([label,value])=>`<span><small>${esc(label)}</small>${esc(({completed:'已完成',pending:'待验证',verified:'已复现',archived:'已归档',ongoing:'记录中'})[value] || value)}</span>`).join('')}</div>`;
@@ -131,35 +128,58 @@ function postCard(p, base = '', filter = false) {
       <p>${esc(p.summary)}</p><div class="role-line">${icon('user')}<span>本人角色</span>${esc(p.role)}</div>
       <div class="selected-project-links"><a class="text-link" href="${projectUrl(p)}">项目档案 ↗</a>${lead&&featured?`<a class="text-link" href="${postUrl(featured)}">阅读复盘 →</a>`:''}</div>
     </div></article>`;
-  const renderHome = () => `
-<section class="lab-hero">
-  <div class="hero-copy">
-    <span class="eyebrow"><i class="status-dot" aria-hidden="true"></i>FIELD NOTES / VOL. 2026</span>
-    <p class="hero-greeting brush-label">你好，我是江南<span class="sketch-rays" aria-hidden="true"></span></p>
-    <h1>把机器人调通，<br>也把过程<br><span class="pencil-mark">写清楚。</span></h1>
-    <p class="hero-identity">${esc(identity.find(item => item.code === 'EDU')?.value)}</p>
-    <p class="hero-lead">关注 ROS 导航、计算机视觉与 AI 应用，承担<span class="hero-role">${esc(identity.find(item => item.code === 'ROLE')?.value)}</span>；记录每次调通、踩坑与改进。</p>
-    <div class="hero-actions"><a class="button" href="/projects/">翻开项目档案 ↗</a><a class="secondary-button" href="/archives/">读一篇手记 →</a></div>
-    <a class="text-link hero-result" href="${projectUrl(representative)}">${icon('trophy')}<span>睿抗 · ${esc(representative.result)}</span></a>
-    <ul class="hero-disciplines" aria-label="实践方向"><li>${icon('grid')}ROS 导航</li><li>${icon('camera')}计算机视觉</li><li>${icon('chip')}AI 工程</li></ul>
-  </div>
-  <figure class="hero-visual">
-    <div class="testground-scene" aria-hidden="true"><img class="testground-art" src="/img/fieldnotes/hero-testground-4bfaf6cf83.webp" alt="" width="1685" height="933" fetchpriority="high"><span class="scene-note">先跑一圈？<span>↘</span></span><span class="scene-cross cross-one">＋</span><span class="scene-cross cross-two">＋</span><svg class="scene-axis" viewBox="0 0 100 80"><path d="M24 8v50h58m-63-44 5-6 5 6m47 39 6 5-6 5" fill="none" stroke="currentColor" stroke-width="1"/><text x="9" y="73">O</text><text x="28" y="13">y</text><text x="85" y="63">x</text></svg></div>
-    <span class="scene-disclosure brush-label">概念插画 · 非比赛实录</span>
+  // The map is an editorial selection, not a second copy of the posts database.
+  const renderHome = () => {
+    const illustrations = new Map();
+    const byId = new Map(posts.map(post => [post.id, post]));
+    const stations = this.site.data.home.stations.map((station, stop) => ({
+      ...station,
+      number: String(stop + 1).padStart(2, '0'),
+      notes: station.notes.map(({log_id, teaser, letter, illustration}) => {
+        const post = byId.get(log_id);
+        if (!post) throw new Error(`阅读地图：找不到 ${station.name} 站的手记 ${log_id}`);
+        if (illustration) illustrations.set(log_id, illustration);
+        const {title, category, date, url, cover} = post;
+        return {stop, title, category, date, url, cover: illustration || cover, teaser, letter};
+      })
+    }));
+    const homeNotes = posts.filter(post => post !== featured).slice(0, 4).map(post =>
+      postCard({...post, cover: illustrations.get(post.id) || post.cover})
+    ).join('');
+    return `
+${this.partial('_partial/reading-map', {stations})}
+<div class="home-layout">
+  <section class="home-latest" aria-labelledby="latest-title">
+    <div class="section-title"><div><span class="eyebrow">LATEST NOTES</span><h2 id="latest-title">最新手记</h2></div><a class="text-link" href="/archives/">全部文章 ↗</a></div>
+    <div class="post-grid">${homeNotes}</div>
+  </section>
+  <section class="home-featured" aria-labelledby="featured-title">
+    <div class="section-title"><div><span class="eyebrow">FEATURED NOTE</span><h2 id="featured-title">精选复盘</h2></div></div>
+    <article class="feature-note">
+      <a class="cover" href="${postUrl(featured)}"><img src="${asset(featured.cover)}" width="1200" height="675" alt="${esc(featureTitle)}封面，AI 概念插画" loading="lazy"></a>
+      <div class="feature-copy">
+        <div class="feature-meta"><span class="category">${esc(featured.category)}</span><time datetime="${featured.date}">${featured.date.replaceAll('-','.')}</time></div>
+        <h2><a href="${postUrl(featured)}">${esc(featureTitle)}</a></h2>
+        <p>${esc(featured.description)}</p>
+        <a class="text-link" href="${postUrl(featured)}">进入完整复盘 ↗</a>
+      </div>
+    </article>
     <details class="tuning-player" data-tuning-player>
-      <summary>${icon('play')}<span class="watch-label">看一段调车日常</span><span class="return-label">收起短片，返回试验场</span><span class="film-duration">00:50</span></summary>
+      <summary>${icon('play')}<span class="watch-label">看一段调车日常</span><span class="return-label">收起短片</span><span class="film-duration">00:50</span></summary>
       <figure class="tuning-screen"><video controls playsinline preload="none" poster="/img/workshop/tuning-film-poster.webp" width="1280" height="720" aria-label="播放机器人调试日常短片" aria-describedby="tuning-video-caption">
         <source src="/media/tuning-workshop.mp4" type="video/mp4">
         <track kind="captions" src="/media/tuning-workshop.zh-CN.vtt" srclang="zh-CN" label="声音说明">
         您的浏览器不支持视频播放，可<a href="/media/tuning-workshop.mp4" download>下载短片 MP4</a>观看。
       </video><figcaption id="tuning-video-caption"><strong>工位日常</strong><small>50秒无对白概念短片 · 非比赛实录</small></figcaption></figure>
     </details>
-  </figure>
-</section>
+    <a class="text-link" href="/about/">关于我与联系方式 ↗</a>
+  </section>
+</div>
 <section class="selected-projects" aria-labelledby="selected-title">
   <div class="home-feature-spread">
     <section class="result-strip" aria-label="团队结果与站内记录">
       <strong>团队参赛成果 <span aria-hidden="true">／</span></strong>
+      <a href="${projectUrl(representative)}">${icon('trophy')}<span>睿抗 · ${esc(representative.result)}</span></a>
       <a href="${esc(agricultureAward.href)}">${icon('medal')}<span>${esc(agricultureAward.project)} · ${esc(agricultureAward.result)}</span></a>
       <a href="/projects/">${icon('layers')}<b>${projects.length}</b> 个项目档案</a>
       <a href="/archives/">${icon('file')}<b>${posts.length}</b> 篇技术手记</a>
@@ -168,11 +188,8 @@ function postCard(p, base = '', filter = false) {
     ${homeProject(representative,true)}
   </div>
   <div class="selected-project-grid">${projects.filter(p=>p!==representative).slice(0,2).map(p=>homeProject(p)).join('')}</div>
-</section>
-<div class="home-layout"><div class="home-main">
-  <section class="home-featured"><div class="section-title"><div><span class="eyebrow">FEATURED NOTE</span><h2>值得展开的一次复盘</h2></div><span class="section-index">01</span></div><article class="feature-note"><a class="cover" href="${postUrl(featured)}"><img src="${asset(featured.cover)}" width="1200" height="675" alt="${esc(featureTitle)}封面，AI 概念插画" loading="lazy"></a><div class="feature-copy"><div class="feature-meta"><span class="category">${esc(featured.category)}</span><time datetime="${featured.date}">${featured.date.replaceAll('-','.')}</time></div><h2><a href="${postUrl(featured)}">${esc(featureTitle)}</a></h2><p>${esc(featured.description)}</p><a class="text-link" href="${postUrl(featured)}">进入完整复盘 ↗</a></div></article></section>
-  <section class="home-latest"><div class="section-title"><div><span class="eyebrow">LATEST NOTES</span><h2>最近写下的事</h2></div><a class="text-link" href="/archives/">全部手记 ↗</a></div><div class="post-grid">${homeNotes}</div></section>
-</div><aside class="home-aside">${readingRoute()}<section class="aside-note"><span class="eyebrow">ABOUT THE NOTEBOOK</span><p>做选择，<br>也留下依据。</p><a class="text-link" href="/about/">关于我与联系方式 ↗</a></section></aside></div>`;
+</section>`;
+  };
 
   const projectPicker = () => `<section class="project-picker" aria-labelledby="project-picker-title" hidden>
   <header class="project-picker-head"><h2 id="project-picker-title">翻看项目封面</h2><span>AI 概念插画 · 非现场照片</span></header>

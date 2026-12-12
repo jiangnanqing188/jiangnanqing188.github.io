@@ -103,10 +103,11 @@ function checkUiRedesign() {
     }
   });
 
-  check('homepage identity, responsibility, team result and project entry', () => {
+  check('identity belongs on About; home retains project responsibilities, team results and entry points', () => {
     const body = main(home);
-    for (const word of ['江南', '长江大学', '计算机科学与技术', '大三', 'ROS', 'AI']) contains(body, word, 'Homepage identity');
-    contains(body, homeData.identity.find(item => item.code === 'ROLE').value, 'Homepage responsibility');
+    for (const word of ['江南', '长江大学', '计算机科学与技术', '大三', 'ROS', 'AI']) contains(main(about), word, 'About identity');
+    assert.doesNotMatch(text(body), /长江大学|计算机科学与技术|大三|试稿|互动试玩|返回试验场/);
+    contains(body, projects.find(p => p.id === 'ruikang').role, 'Representative project responsibility');
     const results = elements(body, 'section').find(item => hasClass(item.attrs, 'result-strip')).inner;
     contains(results, '团队参赛成果', 'Homepage team attribution');
     contains(results, '睿抗 · 全国总决赛一等奖', 'Homepage RAICOM result');
@@ -116,32 +117,68 @@ function checkUiRedesign() {
     for (const href of ['/projects/', '/about/', '/archives/']) assert.ok(linkedPaths(body).includes(href), `Homepage entry missing: ${href}`);
   });
 
-  check('native click-to-play hero video and project-only concept art, no pretend controls', () => {
+  check('one four-stop reading map with original article links, illustrations and quiz sources', () => {
+    const body = main(home);
+    const maps = elements(body, 'section').filter(item => item.attrs.id === 'reading-map');
+    assert.equal(maps.length, 1);
+    const map = maps[0].inner;
+    const stations = JSON.parse(elements(map, 'script').find(item => item.attrs.id === 'map-data').inner);
+    assert.deepEqual(stations.map(s => s.name), ['温室', '药房', '赛场', '工位']);
+    assert.equal(tags(map, 'button').filter(a => hasClass(a, 'stop')).length, stations.length);
+    const directory = elements(map, 'details').find(item => item.attrs.id === 'pass');
+    const articles = stations.flatMap(s => s.notes);
+    assert.equal(articles.length, 10);
+    assert.equal(new Set(articles.map(note => note.url)).size, articles.length);
+    assert.deepEqual(linkedPaths(directory.inner), articles.map(note => localPath(note.url)), 'No-JS directory follows the map');
+    stations.forEach((station, i) => {
+      assert.ok(station.notes.length && station.notes.length === homeData.stations[i].notes.length);
+      station.notes.forEach((note, j) => {
+        const {log_id} = homeData.stations[i].notes[j];
+        const post = posts.find(p => p.log_id === log_id);
+        assert.ok(post, `Unknown log_id: ${log_id}`);
+        assert.equal(note.stop, i);
+        assert.equal(localPath(note.url), localPath(post.href));
+        assert.equal(note.date, post.date);
+        assert.equal(note.title, post.title);
+        fileFor(note.cover);
+        const {choices, correct, anchor, question, explanation} = note.letter;
+        assert.ok(question && explanation && choices.length === 2 && [0, 1].includes(correct));
+        if (anchor) assert.ok(page(note.url).includes(`id="${anchor}"`), `Missing quiz source: ${note.url}#${anchor}`);
+      });
+    });
+    const panorama = tags(map, 'img').find(a => hasClass(a, 'landscape'));
+    assert.equal(panorama.src, '/img/fieldnotes/reading-route.webp');
+    assert.equal(panorama.fetchpriority, 'high');
+    assert.notEqual(panorama.loading, 'lazy');
+    contains(map, '路线示意 · 概念插画', 'Map disclosure');
+    assert.doesNotMatch(body, /ruikang-national-first\.jpg|hero-testground/);
+    for (const html of [about, archive, projectIndex]) assert.doesNotMatch(html, /reading-map\.(css|js)/);
+  });
+
+  check('native click-to-play video beside the featured note, project concept art, no pretend controls', () => {
     const poster = '/img/workshop/tuning-film-poster.webp';
     const blueprint = '/img/workshop/ruikang-blueprint.webp';
     const body = main(home);
     const videos = elements(home, 'video');
     assert.equal(videos.length, 1, 'Homepage must contain exactly one real video');
-    const hero = elements(body, 'figure').find(item => hasClass(item.attrs, 'hero-visual'));
-    assert.ok(hero && elements(hero.inner, 'video').length === 1, 'Video must stay inside the homepage hero');
-    const disclosure = elements(hero.inner, 'details').find(item => 'data-tuning-player' in item.attrs);
+    const featured = elements(body, 'section').find(item => hasClass(item.attrs, 'home-featured'));
+    assert.ok(featured && elements(featured.inner, 'video').length === 1, 'Video must stay in the featured reading section');
+    const disclosure = elements(featured.inner, 'details').find(item => 'data-tuning-player' in item.attrs);
     assert.ok(disclosure && !('open' in disclosure.attrs), 'Video must start collapsed behind a native no-JS details control');
     contains(elements(disclosure.inner, 'summary')[0]?.inner || '', '看一段调车日常', 'Real native video entry');
-    contains(disclosure.inner, '返回试验场', 'Native details must offer a return to the static scene');
-    assert.ok(tags(hero.inner, 'img').some(a => a.src === '/img/fieldnotes/hero-testground-4bfaf6cf83.webp'), 'Independent transparent test ground is present');
-    contains(hero.inner, '概念插画 · 非比赛实录', 'Static scene disclosure');
+    contains(disclosure.inner, '收起短片', 'Native details must offer a close control');
     const video = videos[0];
     assert.equal(video.attrs.poster, poster, 'Use the actual laptop-film frame poster, not the old desktop illustration');
     for (const name of ['controls', 'playsinline']) assert.ok(name in video.attrs, `Native video requires ${name}`);
     for (const name of ['autoplay', 'loop']) assert.ok(!(name in video.attrs), `Video must not ${name}`);
     assert.equal(video.attrs.preload, 'none', 'Do not download video before user interaction');
     assert.equal(video.attrs['aria-label'], '播放机器人调试日常短片', 'Video needs the neutral accessible label');
-    const caption = elements(hero.inner, 'figcaption').find(item => item.attrs.id && (video.attrs['aria-describedby'] || '').split(/\s+/).includes(item.attrs.id));
+    const caption = elements(disclosure.inner, 'figcaption').find(item => item.attrs.id && (video.attrs['aria-describedby'] || '').split(/\s+/).includes(item.attrs.id));
     assert.ok(caption, 'Video must reference its figcaption');
-    assert.equal(text(elements(caption.inner, 'strong')[0]?.inner || '').trim(), '工位日常', 'Use the neutral hero caption');
+    assert.equal(text(elements(caption.inner, 'strong')[0]?.inner || '').trim(), '工位日常', 'Use the neutral video caption');
     contains(caption.inner, '50秒无对白概念短片 · 非比赛实录', 'Dialogue-free concept film disclosure');
-    assert.ok(!/小胖子调车/.test(text(hero.inner) + video.attrs['aria-label']), 'Do not retain the old literal film title');
-    assert.ok(!/筹备中/.test(text(hero.inner)), 'Completed animation must not be marked in preparation');
+    assert.ok(!/小胖子调车/.test(text(disclosure.inner) + video.attrs['aria-label']), 'Do not retain the old literal film title');
+    assert.ok(!/筹备中/.test(text(disclosure.inner)), 'Completed animation must not be marked in preparation');
     assert.ok(!('src' in video.attrs), 'Use the single typed local MP4 source');
     const sources = tags(video.inner, 'source');
     assert.equal(sources.length, 1, 'Video must have exactly one MP4 source');

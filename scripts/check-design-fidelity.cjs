@@ -19,7 +19,7 @@ async function main() {
   const qa = process.env.FIDELITY_QA_DIR || process.env.Fidelity_QA_DIR || fs.mkdtempSync('/tmp/design-fidelity-');
   fs.mkdirSync(qa, {recursive: true});
   assert.ok(fs.existsSync(path.join(root, 'index.html')), 'Build the site before running this checker.');
-  const hero = '/img/fieldnotes/hero-testground-4bfaf6cf83.webp';
+  const panorama = '/img/fieldnotes/reading-route.webp';
   const notebook = '/img/fieldnotes/about-notebook-ce22731fe9.webp';
   const film = '/media/tuning-workshop.mp4';
   const photo = '/img/covers/ruikang-national-first.jpg';
@@ -163,9 +163,9 @@ async function main() {
   async function versionsAndFonts(page) {
     const urls = await page.locator('link[rel="stylesheet"], script[src]').evaluateAll(elements => elements.map(e => e.getAttribute('href') || e.getAttribute('src')));
     const assets = [];
-    for (const asset of ['/css/notebook.css', '/js/notebook.js']) {
+    for (const asset of ['/css/notebook.css', '/js/notebook.js', '/css/reading-map.css', '/js/reading-map.js']) {
       const matches = urls.filter(value => new URL(value, base).pathname === asset);
-      assert.equal(matches.length, 1, `${asset}: expected one shared layout asset`);
+      assert.equal(matches.length, 1, `${asset}: expected one versioned layout asset`);
       const url = new URL(matches[0], base);
       const bytes = generatedBytes(asset);
       assert.equal(sha(bytes), sha(fs.readFileSync(path.join(repo, 'themes/notebook/source', asset))), `${asset}: build is stale relative to the current theme`);
@@ -211,8 +211,8 @@ async function main() {
     const details = page.locator('details[data-tuning-player]');
     const video = details.locator('video');
     assert.equal(await details.count(), 1);
-    assert.equal(await details.getAttribute('open'), null, 'Static scene must be the default, not a video poster card');
-    assert.equal(await page.locator('.testground-art').isVisible(), true);
+    assert.equal(await details.getAttribute('open'), null, 'Video must be collapsed by default');
+    assert.equal(await page.locator('.landscape').isVisible(), true);
     assert.equal(await video.isVisible(), false);
     assert.equal(await video.locator('source').getAttribute('src'), film);
     assert.equal(await video.locator('track[kind="captions"]').getAttribute('src'), '/media/tuning-workshop.zh-CN.vtt');
@@ -220,7 +220,11 @@ async function main() {
     await details.locator('summary').click();
     await eventually(() => details.evaluate(el => el.open), 'Native details did not open');
     assert.equal(await video.isVisible(), true);
-    await eventually(async () => !await page.locator('.testground-art').isVisible(), 'Film must hide the static scene');
+    assert.equal(await page.locator('.landscape').isVisible(), true, 'Film must not replace the map');
+    const note = await page.locator('.feature-note').boundingBox();
+    const screen = await details.locator('.tuning-screen').boundingBox();
+    assert.ok(note.y + note.height <= screen.y, 'Opening the film must not cover the featured note');
+    assert.equal(await details.locator('.return-label').isVisible(), true);
     assert.equal(await video.evaluate(v => v.paused), true, 'Opening player must not autoplay');
     await noOverflow(page, `${label} film player`);
     if (js) {
@@ -250,7 +254,8 @@ async function main() {
     await details.locator('summary').click();
     await eventually(() => details.evaluate(el => !el.open), 'Native details did not close');
     await eventually(() => video.evaluate(v => v.paused), 'Native pause/closing did not stop the video');
-    await eventually(() => page.locator('.testground-art').isVisible(), 'Closing player must restore static scene');
+    assert.equal(await details.locator('.watch-label').isVisible(), true);
+    assert.equal(await page.locator('.landscape').isVisible(), true);
     assert.equal(await video.isVisible(), false);
     if (js) {
       await page.locator('[data-theme-toggle]').click();
@@ -259,17 +264,21 @@ async function main() {
       await noOverflow(page, `${label} dark film player`);
       await details.screenshot({path: path.join(qa, `${label}-film-dark.png`)});
     }
-    return {javaScript: js, duration, controls: 'Clicked native Chromium play/pause; timeline advanced/stopped; returned to static scene'};
+    return {javaScript: js, duration, controls: 'Clicked native Chromium play/pause; timeline advanced/stopped; collapsed film'};
   }
 
   try {
     browser = await chromium.launch({executablePath: process.env.CHROME_PATH || '/opt/google/chrome/chrome', headless: true, args: ['--no-sandbox']});
     for (const [label, viewport] of [['desktop', {width: 1440, height: 1000}], ['mobile', {width: 390, height: 844}]]) {
-      await group(`${label}: home density / three-line heading / static transparent art / real fonts and cache versions`, () => withPage(viewport, true, async page => {
+      await group(`${label}: reading map / first-screen actions / transparent artwork / real fonts and cache versions`, () => withPage(viewport, true, async page => {
         await visit(page, '/');
         const assets = await versionsAndFonts(page);
-        const art = await image(page, '.testground-art', hero, true);
-        const heading = await page.locator('.hero-copy h1').evaluate(element => {
+        const art = {
+          map: await image(page, '.landscape', panorama),
+          car: await image(page, '.vehicle img', '/img/fieldnotes/reading-postbot.webp', true),
+          jiang: await image(page, '.lucky img', '/img/fieldnotes/reading-jiang.webp', true)
+        };
+        const heading = await page.locator('#route-title').evaluate(element => {
           const tops = [];
           const walk = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
           while (walk.nextNode()) {
@@ -283,26 +292,26 @@ async function main() {
           }
           return {text: element.innerText.split('\n').map(line => line.trim()).filter(Boolean), lines: tops.length, size: parseFloat(getComputedStyle(element).fontSize)};
         });
-        assert.deepEqual(heading.text, ['把机器人调通，', '也把过程', '写清楚。']);
-        assert.equal(heading.lines, 3, `${label}: real glyph positions should form three lines, got ${JSON.stringify(heading)}`);
-        assert.ok(heading.size >= (label === 'desktop' ? 60 : 36) && heading.size <= (label === 'desktop' ? 68 : 42), `${label}: title became too small or too large (${heading.size}px)`);
+        assert.deepEqual(heading.text, ['阅读地图']);
+        assert.equal(heading.lines, 1, `${label}: the map title must fit on one line`);
+        assert.ok(heading.size >= (label === 'desktop' ? 30 : 21) && heading.size <= (label === 'desktop' ? 38 : 26));
         assert.equal(await page.locator('[data-tuning-player] video').isVisible(), false);
-        assert.equal(await page.locator('.testground-art').isVisible(), true);
+        for (const selector of ['.landscape', '.vehicle', '.read', '.lucky', '.collection']) {
+          const box = await page.locator(selector).boundingBox();
+          assert.ok(box && box.y >= 0 && box.y + box.height <= viewport.height, `${label}: ${selector} should be on screen`);
+        }
         const strip = await page.locator('.result-strip').boundingBox();
         const selected = await page.locator('#selected-title').boundingBox();
-        assert.ok(strip && selected, 'Result strip and representative project heading are required');
-        if (label === 'desktop') {
-          assert.ok(strip.y + strip.height <= 680, `Desktop result strip ends at ${strip.y + strip.height}px, should be within ~680px`);
-          assert.ok(selected.y + selected.height <= 900, `Representative project heading must be visible within ~900px, got ${selected.y + selected.height}`);
-          const lead = await page.locator('.selected-project-lead').boundingBox();
-          assert.ok(lead.y < 900 && Math.min(lead.height, 1000 - lead.y) > 100, 'Actual representative project content, not only its section label, must enter the first viewport');
+        assert.ok(strip && selected && selected.y >= strip.y + strip.height, 'Team results introduce the project section');
+        for (const selector of ['.home-latest', '.home-featured']) {
+          const section = await page.locator(selector).boundingBox();
+          assert.ok(section && section.y + section.height <= strip.y + 1, `${selector} must precede project results`);
         }
         const award = page.getByRole('link', {name: '睿抗 · 全国总决赛一等奖', exact: true});
         const awardRect = await award.boundingBox();
-        assert.ok(awardRect && awardRect.y + awardRect.height <= Math.min(900, viewport.height),
-          `${label}: the entire Ruikang result must fit on the first screen`);
+        assert.ok(awardRect && awardRect.y >= strip.y && awardRect.y + awardRect.height <= strip.y + strip.height);
         assert.equal(await award.getAttribute('href'), '/projects/ruikang/');
-        const links = await page.locator('.hero-result, .result-strip a').evaluateAll(elements => elements.map(e => e.getAttribute('href')));
+        const links = await page.locator('.result-strip a').evaluateAll(elements => elements.map(e => e.getAttribute('href')));
         assert.equal(links.length, 4);
         for (const link of links) assert.equal((await page.request.get(base + link)).status(), 200, `Result strip link: ${link}`);
         await noOverflow(page, `${label} home`);
@@ -547,51 +556,79 @@ async function main() {
       });
       return {touch, fallback};
     });
-    await group('No application JavaScript: native details and real video play / pause / static return remain usable', () => withPage({width: 1440, height: 1000}, false, page => playback(page, false, 'desktop-no-js')));
-    await group('Bencho home Tilt Card responds to the pointer, keeps its frame, and parks at rest', async () => {
-      const desktop = await withPage({width: 1440, height: 1000}, true, async page => {
-        await page.emulateMedia({reducedMotion: 'no-preference'});
+    await group('No application JavaScript: native details and real video play / pause / close remain usable', () => withPage({width: 1440, height: 1000}, false, page => playback(page, false, 'desktop-no-js')));
+    for (const width of [1440, 390]) {
+      const viewport = {width, height: width === 390 ? 844 : 1000};
+      await group(`${width}px: reading map, early stop, quiz, stamps and ticket`, () => withPage(viewport, true, async page => {
         await visit(page, '/');
-        const frame = page.locator('.testground-scene');
-        const rect = await frame.boundingBox();
-        const art = frame.locator('img');
-        const transform = () => art.evaluate(el => el.style.transform);
-        await page.mouse.move(rect.x + rect.width * .88, rect.y + rect.height * .27);
-        await page.waitForFunction(() => parseFloat(document.querySelector('.testground-art').style.transform.match(/rotateY\((.+)deg\)/)?.[1]) > 3);
-        assert.deepEqual(await frame.boundingBox(), rect);
-        await noOverflow(page, 'Home with tilted illustration');
-        await page.screenshot({path: path.join(qa, 'desktop-home-tilt.png')});
-        await page.mouse.move(10, 10);
-        await page.waitForFunction(() => !document.querySelector('.testground-art').style.transform);
-        await page.mouse.move(rect.x + rect.width * .17, rect.y + rect.height * .73);
-        await page.waitForFunction(() => document.querySelector('.testground-art').style.transform.includes('rotateY(-'));
+        const at = selector => page.locator('#reading-map').locator(selector);
+        const press = selector => width === 390 ? at(selector).tap() : at(selector).click();
+        const parked = () => at('.vehicle').evaluate(car => {
+          const box = car.getBoundingClientRect();
+          const sign = document.querySelector('.stop[aria-pressed=true] .sign').getBoundingClientRect();
+          return box.left >= 0 && box.right <= innerWidth && Math.abs(box.left + box.width/2 - sign.left - sign.width/2) < 2;
+        });
+        assert.equal(await at('.stamps .earned').count(), 1);
+        await press('#prev');
+        assert.match(await at('#where').innerText(), /工位/);
+        assert.equal(await at('.car').evaluate(el => el.getAnimations().length), 0, 'Reduced motion must skip the ride');
+        assert.ok(await parked());
+        await page.emulateMedia({reducedMotion: 'no-preference'});
+        await press('#tour');
+        assert.equal(await at('.car').evaluate(el => el.getAnimations().length), 1);
+        await press('#tour');
+        assert.equal(await at('#tour span').innerText(), '跑一圈');
+        assert.ok(await parked(), 'Stopping mid-ride must align the map and car immediately');
         await page.emulateMedia({reducedMotion: 'reduce'});
-        await page.waitForFunction(() => !document.querySelector('.testground-art').style.transform);
-        await page.mouse.move(rect.x + rect.width * .9, rect.y + rect.height * .6);
-        assert.equal(await transform(), '');
-        return true;
-      });
-      const touch = await withPage({width: 390, height: 844}, true, async page => {
-        await page.emulateMedia({reducedMotion: 'no-preference'});
-        await visit(page, '/');
-        const frame = page.locator('.testground-scene');
-        await frame.scrollIntoViewIfNeeded();
-        const rect = await frame.boundingBox();
-        const x = Math.round(rect.x + rect.width * .76), y = Math.round(rect.y + rect.height * .68);
-        const cdp = await page.context().newCDPSession(page);
-        await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]});
-        await page.waitForFunction(() => document.querySelector('.testground-art').style.transform.includes('rotateY('));
-        await page.screenshot({path: path.join(qa, 'mobile-home-tilt.png')});
-        const start = await page.evaluate(() => scrollY);
-        for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y: y - i * 13}]});
-        await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
-        await page.waitForFunction(start => scrollY > start + 25, start);
-        await page.waitForFunction(() => !document.querySelector('.testground-art').style.transform);
-        await noOverflow(page, 'Home after touch and scroll');
-        return true;
-      });
-      return {desktop, touch};
-    });
+        await press('.vehicle');
+        assert.match(await at('#where').innerText(), /药房/);
+        const url = await at('.read').getAttribute('href');
+        await press('#ask');
+        await press('#answers button:first-child');
+        assert.equal(await at('#answers [data-mark=correct]').count(), 1);
+        assert.equal((await at('#source').getAttribute('href')).split('#')[0], url);
+        await page.keyboard.press('Escape');
+        assert.equal(await at('#letter').isVisible(), false);
+        await press('#next');
+        assert.equal(await at('.stamps .earned').count(), 4);
+        await press('#claim');
+        assert.equal(await at('#serial').innerText(), 'No. JN-1423');
+        await press('#flip');
+        assert.equal(await at('#kept button').count(), 4);
+        await press('#kept button:nth-of-type(3)');
+        assert.equal(await at('.read').getAttribute('href'), url);
+        assert.equal(await at('#ticket').isVisible(), false);
+        await press('.lucky');
+        assert.notEqual(await at('.read').getAttribute('href'), url);
+        await noOverflow(page, `Reading map at ${width}px`);
+        return {width, stamps: 4, parked: true};
+      }));
+    }
+    await group('Reading map allows native vertical touch scroll', () => withPage({width: 390, height: 844}, true, async page => {
+      await visit(page, '/');
+      const rect = await page.locator('#atlas').boundingBox();
+      const x = Math.round(rect.x + rect.width * .76), y = Math.round(rect.y + rect.height * .68);
+      const cdp = await page.context().newCDPSession(page);
+      const start = await page.evaluate(() => scrollY);
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]});
+      for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y: y - i * 13}]});
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+      await page.waitForFunction(start => scrollY > start + 25, start);
+      await noOverflow(page, 'Home after touch and scroll');
+      return true;
+    }));
+    await group('No JavaScript: reading map offers the original notes without inert controls', () => withPage({width: 390, height: 844}, false, async page => {
+      await visit(page, '/');
+      assert.equal(await page.locator('#reading-map button:visible').count(), 0);
+      assert.equal(await page.locator('#reading-map .read').isVisible(), true);
+      await page.locator('#pass summary').click();
+      const notes = page.locator('#pass a:visible');
+      assert.equal(await notes.count(), 10);
+      const href = await notes.last().getAttribute('href');
+      await notes.last().click();
+      assert.equal(new URL(page.url()).pathname, new URL(href, base).pathname);
+      return true;
+    }));
     await group('Bencho chapter strip follows actual reading, preserves mobile disclosure and no-JS links', async () => {
       const route = '/2026/11/25/ai-use-experience-2026/';
       const desktop = await withPage({width: 1440, height: 1000}, true, async page => {

@@ -1,41 +1,126 @@
-eyebrow: JIANGNAN LAB NOTE / 2026
-title:
-  - 把机器人调通，
-  - 也把过程写清楚。
-lead: 记录机器人比赛、AI 编程与工程调试中真正踩过的坑：问题如何出现，判断如何形成，方案怎样复现。
+# 阅读地图。x 是站点在全景中的横向比例；log_id 关联文章，correct 从 0 起计。
+stations:
+  - name: 温室
+    x: 0.135
+    icon: tomato
+    greeting: 去温室看花！
+    notes:
+      - log_id: '003'
+        teaser: 让小车认出一朵花，得先从相机里挑出一张张能用的图。采集、标注、训练，最后还得装回车上。
+        letter:
+          question: 给授粉小车挑训练照，你会先标哪一批？
+          choices:
+            - 连拍的 1,000 张相似照片
+            - 光线、角度各异的 300 张
+          correct: 1
+          explanation: 连拍的花几乎没变，画框的工作却多了好几倍。换个角度，再去阴影里拍几张，小车能见到更多不同的花。
+          anchor: 2-YOLOv5使用和部署
 
-identity:
-  - code: EDU
-    label: 身份
-    value: 长江大学 · 计算机科学与技术 · 大三
-  - code: FOCUS
-    label: 方向
-    value: ROS 机器人 · AI 应用
-  - code: ROLE
-    label: 项目角色
-    value: 代码主责 · 系统集成 · 项目推进
+  - name: 药房
+    x: 0.382
+    icon: cross
+    greeting: 双车出发！
+    notes:
+      - log_id: '005'
+        teaser: 一台车挪了几步，另一台车在地图上也跟着跑。从单车调试到双车交接，联调时出了哪些意外？
+        letter:
+          question: 车 2 没动，地图上却跟着车 1 跑。哪路数据串了？
+          choices:
+            - 里程计数据
+            - 药房的识别结果
+          correct: 0
+          explanation: 车 2 读到了车 1 的里程计。改回自己的数据，地图上的车 2 就不乱跑了。
+          anchor: 7-月-15-日，从一辆车扩展到两辆车
+      - log_id: '007'
+        teaser: 速度再快一点，还是让下一次出错时有据可查？比赛结束后，我把调车的步骤重新理了一遍。
+        letter:
+          question: 限速从 0.70 提到 0.75 米每秒，过弯也更快了吗？
+          choices:
+            - 确实快了
+            - 反而慢了
+          correct: 1
+          explanation: 那次对照里，8 段纯导航合计快了约 1.82 秒，C、A、B 几个弯段却更慢。后来还是选了 0.70。
+          anchor: 2-最高速度更高，整圈不一定更快
 
-primary:
-  label: 查看项目档案
-  href: /projects/
+  - name: 赛场
+    x: 0.62
+    icon: flag
+    greeting: 赛场见！
+    notes:
+      - log_id: '010'
+        illustration: /img/covers/notebook/ruikang-competition.webp
+        teaser: 十天学仿真，换系统，调导航。从初赛到决赛，这台小车和我都走了不少弯路。
+        letter:
+          question: 第一次在仿真里搭赛场，通道窄得离谱。漏算了什么？
+          choices:
+            - 墙本身的厚度
+            - 轮胎的宽度
+          correct: 0
+          explanation: 江南量了墙与墙之间的距离，却忘了墙也占地方。把墙厚算进去再搭一遍，通道就对了。
+          anchor: “？？？怎么这么窄？”
+      - log_id: '009'
+        teaser: 从认识锥筒到尽量不压黄线，摄像头看到的东西，最后是怎么影响小车路线的？
+        letter:
+          question: 深度相机看黄线，哪张图负责找出黄色？
+          choices:
+            - 深度图
+            - 彩色图
+          correct: 1
+          explanation: 先从彩色图里挑出黄色，再去深度图的对应位置读距离。两张图各回答一个问题：哪里是黄线？离车多远？
+          anchor: 第四套视觉方案，把黄线变成导航偏好
+      - log_id: '008'
+        teaser: 点 5 绕行花了 79 秒。试过几套更复杂的方案，为什么上场时又换回了纯点位？
+        letter:
+          question: 点 5 绕了近 79 秒，回看录像，哪个细节让排查换了方向？
+          choices:
+            - 雷达点和地图上的墙错开了
+            - 画面上的计时器慢了一拍
+          correct: 0
+          explanation: 地图上的墙和雷达看到的墙没对齐。沿着这条线索往回查，发现小车转弯时，实际转角和里程计估算的对不上。
+          anchor: 8月1日：点5走了79秒
+      - log_id: '011'
+        teaser: 从第一次装 Ubuntu，到后来整天跟着车跑。做了几场比赛，我想把那些没跑通的日子也记下来。
+        letter:
+          question: 江南为什么开始认真用 Git 管比赛代码？
+          choices:
+            - 群里传的版本多到分不清
+            - 为了给项目主页添一张图
+          correct: 0
+          explanation: 那时靠 QQ 群传文件，电脑里存了一份又一份。连自己都说不准哪份才是对的，才开始学着留版本、看差异。
+          anchor: ''
 
-secondary:
-  label: 阅读最新记录
-
-routes:
-  - code: "01"
-    label: 比赛复盘
-    description: 从现场问题、联调过程到最终结论
-    href: /categories/比赛复盘/
-  - code: "02"
-    label: 工程实践
-    description: AI、视觉与机器人系统的实际使用
-    href: /categories/工程实践/
-  - code: "03"
-    label: 项目档案
-    description: 按项目查看系统、结果与相关记录
-    href: /projects/
-  - code: "04"
-    label: 成长记录
-    description: 对工具、方法与学习阶段的诚实回看
-    href: /categories/成长记录/
+  - name: 工位
+    x: 0.865
+    icon: tools
+    greeting: 回工位坐坐？
+    notes:
+      - log_id: '012'
+        teaser: 从 7 月写下上一篇感想到 11 月，我又换了些模型和用法。有些看法变了，有些没有。
+        letter:
+          question: AI 做事更快了，江南怎么反而觉得更累了？
+          choices:
+            - 每天都在等模型出结果
+            - 要学的和想做的都变多了
+          correct: 1
+          explanation: 一边学原理，才能判断方向对不对；一边还得学怎么用工具。效率上去了，接到的事和自己想做的事也多了。
+          anchor: 还有，为什么我反而更累了？
+      - log_id: '006'
+        teaser: 从复制报错，到让 AI 参与实车测试。变化最大的，是我怎么提问题、看结果和做决定。
+        letter:
+          question: 最初找 AI 帮忙，到后来让它参与调车，最大的变化是什么？
+          choices:
+            - 一次能贴更长的代码
+            - 能把测试结果带回来再改
+          correct: 1
+          explanation: 最早是把报错贴过去等答案。后来江南先限定目标和停止条件，再让工具根据实际测试结果调整，最后由人判断。
+          anchor: 回头看：我学会的不是“把事情都交给-AI”
+      - log_id: '002'
+        teaser: 两个半小时，三个人，一条模拟产线。第一次录制，怎么就只剩两分钟余量了？
+        letter:
+          question: 第一次录制明明赶上了，为什么还要再录一遍？
+          choices:
+            - 只剩两分钟，余量太小
+            - 忘了录下整个操作过程
+          correct: 0
+          explanation: 限时两个半小时，第一次完成时已经过了 2 小时 28 分。再卡一下就可能超时，大家决定把流程练熟再录一次。
+          anchor: 5-问题与第二次录制

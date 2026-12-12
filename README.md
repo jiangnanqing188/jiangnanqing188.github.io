@@ -4,6 +4,10 @@ Hexo 源码位于 `master`，当前主题为本仓库内的 `notebook`。2026-10
 
 2026-10-19 按用户要求发布成长文章《机器人是一点一点调出来的》，文章从草稿移至正式目录，正文 37 段保持不变，保留无小标题和段首两个全角空格。页面提交为 `177148b`，使用普通推送更新 `main`；Pages 部署成功，文章及首页、归档、分类、搜索和关键资源共 8 项线上内容与本地候选一致；详见当天成长文章工作记录。源码 `master` 本次不推送，以免夹带此前尚未推送的其他提交。
 
+## 2026-12-11 阅读地图首页（本地，未发布）
+
+`/` 仅保留互动版。点站牌、邮差车或右下角的小江可以选读手记；也可以直接展开目录，或下滑看最新手记、精选复盘、调车短片和项目档案。个人介绍在 `/about/`。四个站点是一张地图的四个阅读入口，不是四套首页。实现、验证和回退见[本次工作记录](工作记录/20261211-1-阅读地图首页重构工作记录.md)。
+
 ## 2026-11-04 本地 UI 改造（尚未发布）
 
 以用户选择的第一版「纸色工程手记＋机器人试验场」设计为底，按 **GPT-6.1 Sol / high 子代理实现、主线程审查与独立 Sol/high 验收** 改造现有 notebook 主题。首页及项目、文章、关于、资源、分类／标签、音乐和404统一到墨绿／米色、编辑式排版；浅色与深色共用原有语义主题入口。设计稿与实际页面不是同一层证据，完整状态见当天工作记录。
@@ -47,6 +51,10 @@ node scripts/check-daily.cjs
 | `_config.yml` | 站点地址、永久链接、生成与部署配置；当前 `theme: notebook` |
 | `themes/notebook/layout/` | 正式页面布局、主导航、页脚和猫娘共享控件 |
 | `themes/notebook/scripts/view.js` | 页面视图、四份项目详情生成、封面映射、页面分享元数据 |
+| `source/_data/home.yml` | 阅读地图的站点、导语和题目。用带引号的 `log_id` 关联文章；调整原文小标题后核对 `letter.anchor` 与生成的标题 ID |
+| `themes/notebook/layout/_partial/reading-map.ejs` | 构建时输出首页地图、首篇手记、完整目录和纪念票结构；无脚本时仍可打开原文 |
+| `themes/notebook/source/css/reading-map.css` | 首页专用的全景地图、手记、答题与纪念票样式，含移动端、深色和打印布局 |
+| `themes/notebook/source/js/reading-map.js` | 首页专用的邮差车行驶与跟随、小江抽取手记、答题、集章和领票交互 |
 | `themes/notebook/source/css/` | 正式公共样式和宠物样式 |
 | `themes/notebook/source/js/` | 搜索、文章目录、代码复制、评论加载和宠物交互 |
 | `themes/notebook/_config.yml` | 沿用的 Giscus 公共设置；仍按原文章 pathname 对应讨论 |
@@ -126,4 +134,4 @@ git log --oneline -- source/css/custom.css
 git checkout <commit> -- source/css/custom.css _config.anzhiyu.yml
 ```
 
-当前视觉样式位于 `themes/notebook/source/css/notebook.css`（设计令牌 + 组件样式）与 `themes/notebook/source/css/pet.css`（小江桌宠）。改动后必须重新生成页面。未经明确要求，不执行 `npm run deploy` 或 `git push`。
+当前视觉样式位于 `themes/notebook/source/css/` 下的 `notebook.css`（设计令牌 + 组件样式）、`reading-map.css`（首页阅读地图）与 `pet.css`（小江桌宠）。改动后必须重新生成页面。未经明确要求，不执行 `npm run deploy` 或 `git push`。

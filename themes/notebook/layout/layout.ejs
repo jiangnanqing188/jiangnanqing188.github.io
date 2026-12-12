@@ -16,7 +16,8 @@
   <script src="<%- notebook_versioned_asset('/js/pet.js') %>" defer></script>
   <script src="/js/giscus-manager.js" defer></script>
   <% if (page.path === 'index.html') { %>
-  <script src="<%- notebook_versioned_asset('/js/home-tilt.js') %>" defer></script>
+  <link rel="stylesheet" href="<%- notebook_versioned_asset('/css/reading-map.css') %>">
+  <script src="<%- notebook_versioned_asset('/js/reading-map.js') %>" defer></script>
   <% } %>
   <% if (page.path === 'about/index.html') { %>
   <link rel="stylesheet" href="<%- notebook_versioned_asset('/css/about-deck.css') %>">

@@ -1,0 +1,143 @@
+<% const first = stations[0].notes[0]; %>
+<section id="reading-map" aria-labelledby="route-title">
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8Z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M7 5v14m10-14v14"/></symbol>
+    <symbol id="mail" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.3"/><path d="m3 6 8 6.4q1 .8 2 0L21 6M3 18l6.3-6.6m11.7 6.6-6.3-6.6"/></symbol>
+    <symbol id="dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="3" d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/></symbol>
+    <symbol id="stub" viewBox="0 0 24 24"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4Zm13 0v2m0 4v2m0 4v2"/></symbol>
+    <symbol id="tomato" viewBox="0 0 24 24"><path d="M12 7C-2 2 1 22 12 20 23 22 26 2 12 7Z M12 7 13 3m-5 7 4-3 4 3M6 13q.5 3 3 3.5"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"/></symbol>
+    <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V3m0 1c5-3 10 4 15 0v10c-5 4-10-4-15 0 M12 4v9M5 9c5-3 10 4 15 0"/></symbol>
+    <symbol id="tools" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M7 8 10 10.5 7 13m6 0h3m-8 8h8m-4-4v4"/></symbol>
+  </defs></svg>
+  <div class="lead shell">
+    <div class="intro">
+      <h1 id="route-title">
+        <svg viewBox="0 0 30 30" aria-hidden="true" fill="currentColor">
+          <path id="leaf" d="M15 14C-2 1 32 1 15 14"/>
+          <use href="#leaf" transform="rotate(90 15 15)"/><use href="#leaf" transform="rotate(180 15 15)"/><use href="#leaf" transform="rotate(270 15 15)"/>
+        </svg>阅读地图
+      </h1>
+      <p>点站牌或邮差车，翻一篇手记。</p>
+    </div>
+    <div class="controls">
+      <button class="tour" id="tour"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><span>跑一圈</span></button>
+      <button id="prev" aria-label="上一站" title="上一站"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+      <span class="sep"></span>
+      <button id="next" aria-label="下一站" title="下一站"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    </div>
+  </div>
+  <div class="atlas" id="atlas">
+    <div class="map" id="scenery">
+      <img class="landscape" alt="手绘校园地图，从左到右依次是温室、药房、赛场和工位。" src="/img/fieldnotes/reading-route.webp" width="2172" height="724" fetchpriority="high" draggable="false">
+      <svg class="road" aria-hidden="true" viewBox="0 0 1200 400">
+        <path id="trail" fill="none" stroke="#c45613" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 8"/>
+        <% stations.forEach(() => { %><ellipse class="dot" rx="10" ry="6.5"/><% }) %>
+      </svg>
+      <% stations.forEach((station, i) => { %>
+        <button class="stop" style="left:<%= station.x * 100 %>%" aria-label="第<%= i+1 %>站：<%= station.name %>" aria-pressed="<%= i === 0 %>">
+          <span class="sign"><small><%= station.number %></small><%= station.name %></span>
+        </button>
+      <% }) %>
+      <div class="car">
+        <button class="vehicle" aria-label="点一下送手记的邮差车，前往下一站">
+          <span class="post-body"><img draggable="false" width="480" height="320" src="/img/fieldnotes/reading-postbot.webp" alt=""><i class="lid"></i><i class="lid"></i></span>
+        </button>
+      </div>
+      <span class="marker">路线示意 · 概念插画</span>
+    </div>
+  </div>
+  <div class="shell dispatch">
+    <article class="entry">
+      <a class="photo" href="<%= first.url %>" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><img id="cover" src="<%= first.cover %>" alt=""></a>
+      <div class="text">
+        <div class="meta">
+          <span id="where"><%= stations[0].number %>　<%= stations[0].name %> / <%= first.category %></span><span class="rule"></span>
+          <time id="date" datetime="<%= first.date %>"><%= first.date.replaceAll('-', '.') %></time>
+        </div>
+        <h2 id="story-title" aria-live="polite" aria-atomic="true"><%= first.title %></h2>
+        <p id="excerpt"><%= first.teaser %></p>
+        <div class="action">
+          <a class="read" href="<%= first.url %>" aria-label="阅读原文，在新标签页打开" rel="noopener noreferrer" target="_blank">阅读原文<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <button id="other"><span>下一站</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+          <button id="ask" aria-controls="letter"><svg class="icon" aria-hidden="true"><use href="#mail"/></svg>猜一猜</button>
+        </div>
+      </div>
+    </article>
+    <article id="letter" hidden aria-labelledby="question">
+      <div class="postmark"><span id="seal" aria-hidden="true"></span><span id="sender"></span><span id="issue"></span></div>
+      <div class="paper">
+        <div class="letter-heading">
+          <span><svg class="icon" aria-hidden="true"><use href="#mail"/></svg>小江来信<span class="letter-stop"></span></span>
+          <button id="fold"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>回到手记</button>
+        </div>
+        <h2 id="question" tabindex="-1"></h2>
+        <div id="answers" role="group" aria-labelledby="question"></div>
+        <div id="reply">
+          <p id="why" role="status" aria-atomic="true"></p>
+          <a id="source" hidden target="_blank" rel="noopener noreferrer">去原文看看<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+      </div>
+    </article>
+    <button class="lucky" title="小江帮你选一篇">
+      <span class="words"><svg class="icon" aria-hidden="true"><use href="#dice"/></svg><span id="speech">点我，抽一篇！</span></span>
+      <img src="/img/fieldnotes/reading-jiang.webp" width="600" height="400" alt="小江" draggable="false">
+    </button>
+  </div>
+  <div class="shell collection">
+    <div class="progress">
+      <span class="pass-title"><span class="stamp-label">沿途</span>印章<span id="counter" aria-live="polite"></span></span>
+      <span class="stamps" aria-hidden="true">
+        <% for (const station of stations) { %>
+          <i title="<%= station.name %>"><svg class="icon" aria-hidden="true"><use href="#<%= station.icon %>"/></svg></i>
+        <% } %>
+      </span>
+      <span id="reward">集齐<span>四枚，</span>领<span>纪念</span>票</span>
+      <button id="claim" hidden popovertarget="ticket"><svg class="icon" aria-hidden="true"><use href="#stub"/></svg>领纪念票</button>
+    </div>
+    <details class="pass" id="pass">
+      <summary><span class="open-label">
+        <span id="open-text">展开 <%= stations.flatMap(s => s.notes).length %> 篇手记</span><b aria-hidden="true" class="short-label">目录</b>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </span></summary>
+      <div class="list">
+        <% for (const station of stations) { %>
+          <section>
+            <h3><%= station.number %>　<%= station.name %></h3>
+            <% for (const note of station.notes) { %><a href="<%= note.url %>"><%= note.title %></a><% } %>
+          </section>
+        <% } %>
+      </div>
+    </details>
+  </div>
+  <aside id="ticket" hidden popover="auto" aria-labelledby="ticket-title">
+    <div class="ticket-head">
+      <span><svg class="icon" aria-hidden="true"><use href="#stub"/></svg><%= config.title %></span>
+      <button id="print-ticket" title="打印纪念票，或在打印窗口选择另存为 PDF" aria-label="打印纪念票或另存为 PDF">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1"/></svg>打印
+      </button>
+      <button popovertarget="ticket" popovertargetaction="hide" id="close-ticket" autofocus aria-label="收起纪念票">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14m-14 0 14-14"/></svg>
+      </button>
+    </div>
+    <div class="ticket-copy">
+      <h2 id="ticket-title">小江号 · 环线纪念票</h2>
+      <div id="ticket-face">
+        <div class="ticket-art">
+          <img src="/img/fieldnotes/reading-route.webp" alt="" width="2172" height="724">
+          <img src="/img/fieldnotes/reading-postbot.webp" alt="驮着手记的邮差车" width="480" height="320">
+        </div>
+        <ol id="itinerary" role="list" aria-label="第一次到达各站的顺序"></ol>
+        <p>票号记录了到站顺序。<wbr>翻面看沿途的手记。</p>
+      </div>
+      <div id="ticket-back" hidden><p>每站留着你上次翻到的手记，点标题就能回去。</p><div id="kept"></div></div>
+    </div>
+    <div class="ticket-foot">
+      <span id="serial"></span>
+      <button id="flip">翻到背面 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11a7.5 7.5 0 1 0-2 6M14 11h5V6"/></svg></button>
+    </div>
+  </aside>
+  <script type="application/json" id="map-data"><%- JSON.stringify(stations).replaceAll('<', '\\u003c') %></script>
+</section>
