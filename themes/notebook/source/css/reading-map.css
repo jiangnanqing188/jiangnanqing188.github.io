@@ -73,7 +73,7 @@ main[data-page="首页"] { width: 100%; }
 #where { color: var(--lab-warm); }
 :where(#reading-map) .text h2 { font: 700 clamp(1.32rem,.9rem + 1.15vw,2.1rem)/1.45 var(--lab-display); margin: 7px 0; text-wrap: balance; overflow-wrap: anywhere; }
 :where(#reading-map) .text p { text-wrap: pretty; color: var(--lab-muted); line-height: 1.85; margin: 4px 0 17px; font-size: 15px; }
-:where(#reading-map) .action { gap: 22px; font-size: 14px; font-weight: 600; flex-wrap: wrap; row-gap: 4px; }
+:where(#reading-map) .action { container-type: inline-size; gap: 22px; font-size: 14px; font-weight: 600; flex-wrap: wrap; row-gap: 4px; }
 :where(#reading-map) .action .read { background: var(--lab-blue); color: var(--lab-blue-ink); min-height: 42px; padding: 9px 18px; border-radius: 5px; }
 :where(#reading-map) .action .read:hover { background: var(--lab-blue-deep); text-decoration: underline; }
 :where(#reading-map) .action button { min-height: 42px; color: var(--lab-blue); font-size: 14px; }
@@ -303,7 +303,7 @@ main[data-page="首页"] { width: 100%; }
   :where(#reading-map) .list { grid-template-columns: 1fr; }
   :where(#reading-map) .map { min-width: 738px; }
   :where(#reading-map) .sign { padding: 5px 10px; }
-  :where(#reading-map) .action { justify-content: flex-start; column-gap: 17px; }
+  :where(#reading-map) .action { justify-content: flex-start; column-gap: 15px; }
   :where(#reading-map) .ticket-copy { padding: 16px; }
   :where(#reading-map) .ticket-foot { padding: 6px 0; }
   :where(#reading-map) .ticket-foot span { font-size: 12px; }
@@ -339,8 +339,14 @@ main[data-page="首页"] { width: 100%; }
   :where(#reading-map) .action button { font-size: 13px; }
 }
 
+/* A narrow article column can occur on tablets as well as phones. Keep all four labels. */
+@container (inline-size < 355px) {
+  :where(#reading-map) .action .read .icon, #ask .icon { display: none; }
+  #ask { min-inline-size: 44px; }
+}
+
 @media (pointer: coarse) {
-  :where(#reading-map) .controls button, :where(#reading-map) .action button, :where(#reading-map) .action .read, #claim, #fold, #source, :where(#reading-map) .list a, #close-ticket { min-height: 44px; }
+  :where(#reading-map) .controls button, :where(#reading-map) .action button, :where(#reading-map) .action .read, #ask, #claim, #fold, #source, :where(#reading-map) .list a, #close-ticket { min-height: 44px; }
   :where(#reading-map) .controls button:not(.tour) { min-width: 44px; }
   :where(#reading-map) .lucky { width: fit-content; margin-left: auto; }
   :where(#reading-map) .lucky img { flex-shrink: 0; }

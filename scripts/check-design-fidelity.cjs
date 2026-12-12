@@ -559,7 +559,7 @@ async function main() {
     await group('No application JavaScript: native details and real video play / pause / close remain usable', () => withPage({width: 1440, height: 1000}, false, page => playback(page, false, 'desktop-no-js')));
     for (const width of [1440, 390]) {
       const viewport = {width, height: width === 390 ? 844 : 1000};
-      await group(`${width}px: reading map, early stop, quiz, stamps and ticket`, () => withPage(viewport, true, async page => {
+      await group(`${width}px: reading map, article navigation, early stop, quiz, stamps and ticket`, () => withPage(viewport, true, async page => {
         await visit(page, '/');
         const at = selector => page.locator('#reading-map').locator(selector);
         const press = selector => width === 390 ? at(selector).tap() : at(selector).click();
@@ -598,8 +598,20 @@ async function main() {
         await press('#kept button:nth-of-type(3)');
         assert.equal(await at('.read').getAttribute('href'), url);
         assert.equal(await at('#ticket').isVisible(), false);
+        // The article's next-stop action must not turn into a same-stop story switch.
+        await press('#other');
+        assert.match(await at('#where').innerText(), /药房/);
+        const otherUrl = await at('.read').getAttribute('href');
+        assert.notEqual(otherUrl, url);
+        for (const name of ['赛场', '工位', '温室', '药房']) {
+          assert.equal(await at('.action #next-stop').innerText(), '下一站');
+          await press('.action #next-stop');
+          assert.ok((await at('#where').innerText()).includes(name));
+          assert.equal(await at('#other').isVisible(), name !== '温室');
+        }
+        assert.equal(await at('.read').getAttribute('href'), otherUrl, 'Returning restores the selected article');
         await press('.lucky');
-        assert.notEqual(await at('.read').getAttribute('href'), url);
+        assert.notEqual(await at('.read').getAttribute('href'), otherUrl);
         await noOverflow(page, `Reading map at ${width}px`);
         return {width, stamps: 4, parked: true};
       }));

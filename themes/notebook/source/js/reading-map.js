@@ -134,7 +134,7 @@
     $('#ask').setAttribute('aria-label', '猜一猜：' + post.title);
     $('#cover').src = post.cover;
     $('.read').href = $('.photo').href = post.url;
-    $('#other span').textContent = station.notes.length > 1 ? '同站换一篇' : '下一站';
+    $('#other').hidden = station.notes.length < 2;
     if (!initial) animate($('.entry'), [{opacity: .35, transform: 'translateY(5px)'}, {opacity: 1, transform: 'none'}], 300);
   }
 
@@ -155,11 +155,11 @@
   }
 
   const neighbor = by => bookmarks[(current.stop + by + stations.length) % stations.length];
-  $('.vehicle').onclick = $('#next').onclick = () => pick(neighbor(1));
+  $('.vehicle').onclick = $('#next').onclick = $('#next-stop').onclick = () => pick(neighbor(1));
   $('#prev').onclick = () => pick(neighbor(-1));
   $('#other').onclick = () => {
     const pool = stations[current.stop].notes;
-    pick(pool.length === 1 ? neighbor(1) : pool[(pool.indexOf(current) + 1) % pool.length]);
+    pick(pool[(pool.indexOf(current) + 1) % pool.length]);
   };
   $('#tour').onclick = () => {
     if (tour !== null) {
