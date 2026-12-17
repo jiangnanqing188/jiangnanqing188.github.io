@@ -101,6 +101,7 @@ hexo.extend.helper.register('notebook_view', function(page) {
   const representative = projects.find(project => project.id === 'ruikang');
   const achievements = array(this.site.data.achievements);
   const agricultureAward = achievements.find(award => award.id === 'agriculture');
+  const isccAward = achievements.find(award => award.id === 'iscc-2026');
   const posts = array(this.site.posts.sort('date', -1)).map(normalize);
   const categories = [...new Set(posts.map(p=>p.category))];
   const featured = posts.find(p=>p.id==='008') || posts[0];
@@ -198,9 +199,10 @@ ${this.partial('_partial/reading-map', {stations})}
 <section class="selected-projects" aria-labelledby="selected-title">
   <div class="home-feature-spread">
     <section class="result-strip" aria-label="团队结果与站内记录">
-      <strong>团队参赛成果 <span aria-hidden="true">／</span></strong>
+      <strong><a href="/about/#results">团队参赛成果 <span>${achievements.length} 项 ↗</span></a></strong>
       <a href="${projectUrl(representative)}">${icon('trophy')}<span>睿抗 · ${esc(representative.result)}</span></a>
       <a href="${esc(agricultureAward.href)}">${icon('medal')}<span>${esc(agricultureAward.project)} · ${esc(agricultureAward.result)}</span></a>
+      <a href="${esc(isccAward.href)}">${icon('medal')}<span>ISCC ${esc(isccAward.year)} · ${esc(isccAward.result)}</span></a>
       <a href="/projects/">${icon('layers')}<b>${projects.length}</b> 个项目档案</a>
       <a href="/archives/">${icon('file')}<b>${posts.length}</b> 篇技术手记</a>
     </section>
@@ -211,7 +213,13 @@ ${this.partial('_partial/reading-map', {stations})}
 </section>`;
   };
 
-  const teamAward = p => achievements.find(a => a.href === `/projects/#project-${p.id}`)?.result || p.result;
+  const teamAward = (p, logId) => {
+    const awards = achievements.filter(a => a.href === `/projects/#project-${p.id}`);
+    if (awards.length < 2) return awards[0]?.result || p.result;
+    const award = awards.find(a => logId ? a.log_id === logId : a.year === p.award_year);
+    if (!award) throw new Error(`找不到对应的项目成绩：${p.title} ${logId || p.award_year}`);
+    return `${award.year} ${award.result}`;
+  };
   const projectPicker = () => `<section class="project-picker" aria-label="翻看项目封面" hidden>
     <div class="project-picker-index" role="group" aria-label="按项目名称选择预览">
       ${projects.map((p,i)=>`<button type="button" class="project-picker-choice" aria-pressed="${i===0}" data-project-title="${esc(p.title)}" data-project-role="${esc(p.role)}" data-project-award="${esc(teamAward(p))}" data-project-href="${projectUrl(p)}">
@@ -267,7 +275,7 @@ ${this.partial('_partial/reading-map', {stations})}
   ${heading(p.code,p.title,p.summary)}
   <section class="project-brief" aria-label="项目概要">
     <dl class="project-brief-facts"><div><dt>项目周期</dt><dd>${esc(p.period)}</dd></div><div><dt>团队</dt><dd>${esc(p.team)}</dd></div><div class="brief-role"><dt>本人角色</dt><dd>${esc(p.role)}</dd></div></dl>
-    <div class="project-brief-result">${icon('trophy')}<span>团队成果</span><p>${esc(p.result).replace(/全国总决赛一等奖|一等奖|三等奖/g, value => `<em>${value}</em>`)}</p></div>
+    <div class="project-brief-result">${icon('trophy')}<span>团队成果</span><p>${esc(p.result).replace(/(?:国家)?(?:一等奖|三等奖)/g, value => `<em>${value}</em>`)}</p></div>
     <nav class="project-brief-links" aria-label="项目阅读入口"><a href="#responsibility">本人职责 ↓</a><a href="#outcome">结果与证据 ↓</a><a href="#project-notes">相关记录（${related.length}）↓</a></nav>
   </section>
   <figure class="project-detail-cover print-photo"><img src="${projectCover(p)}" alt="${esc(projectAlt(p))}" width="1200" height="675"><figcaption>AI 概念插画 · 非比赛现场照片</figcaption></figure>
@@ -351,7 +359,7 @@ ${this.partial('_partial/reading-map', {stations})}
         <article class="prose">
           ${project ? `<section class="article-project-summary" aria-label="项目与职责">
             <a class="project-context" href="${projectUrl(project)}">${icon('folder')}<strong>${esc(project.title)}</strong><span>项目档案 ↗</span></a>
-            <div>${esc(project.team)} <strong>${esc(project.role)}</strong><span>团队 · ${esc(teamAward(project))}</span></div>
+            <div>${esc(project.team)} <strong>${esc(project.role)}</strong><span>团队 · ${esc(teamAward(project, p.id))}</span></div>
             <small>${esc(project.boundary)}</small>
           </section>` : ''}
           ${verification ? `<details class="verification"><summary>复现与验证<span>环境、证据与相关材料</span></summary>${entryFacts(p.source)}${verification}</details>` : entryFacts(p.source)}
@@ -361,7 +369,10 @@ ${this.partial('_partial/reading-map', {stations})}
         ${headings.length ? `<aside class="toc"><details open data-responsive-details><summary>本篇目录${chapterMeter}</summary><nav aria-label="文章目录">${headings.map(h=>`<a class="toc-level-${h.level}" href="#${h.id}">${esc(h.text)}</a>`).join('')}</nav></details>${project ? `<a class="text-link toc-project" href="${projectUrl(project)}">返回项目档案 ↗</a>` : ''}<a class="back-top" href="#main">回到顶部 ↑</a></aside>` : ''}
       </div>`;
   };
-  const awards = () => `<div class="awards">${achievements.map(a=>`<div class="award"><span>${icon('trophy')}${esc(a.year)}</span><div><h3><a href="${esc(a.href)}">${esc(a.project)}</a><span class="award-result">${esc(a.result)}</span></h3><p>${esc(a.event)}</p><small>团队参赛结果 · 已核对证书</small></div></div>`).join('')}</div>`;
+  const awards = () => `<div class="awards">${achievements.map(a => {
+    const title = a.href ? `<a href="${esc(a.href)}">${esc(a.project)}</a>` : esc(a.project);
+    return `<div class="award"><span>${icon('trophy')}${esc(a.year)}</span><div><h3>${title}<span class="award-result">${esc(a.result)}</span></h3><p>${esc(a.event)}</p></div></div>`;
+  }).join('')}</div>`;
   if (page.__post) return renderArticle(normalize(page));
   if (page.notebook_project) return renderProject(page.notebook_project);
   if (page.path === 'projects/index.html') return renderProjects();

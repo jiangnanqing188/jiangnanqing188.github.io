@@ -66,7 +66,7 @@ const renderStructuredData = (page, outputPath, siteData) => {
         },
         knowsAbout: ["ROS", "移动机器人", "计算机视觉", "AI 应用", "机器人系统集成"],
         award: toArray(siteData.achievements).map(
-          achievement => `${achievement.project}：${achievement.result}（团队参赛）`
+          achievement => `${achievement.year} 年 ${achievement.project}：${achievement.result}（团队参赛）`
         ),
         sameAs: ["https://github.com/jiangnanqing188"]
       }

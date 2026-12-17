@@ -97,6 +97,7 @@
 .project-brief-facts dd { font: 700 .94rem/1.7 var(--lab-display); margin: 3px 0 0; }
 .project-brief-result { display: flex; align-items: baseline; gap: 8px; padding-block: 16px 8px; color: var(--lab-blue); font: 700 1rem/1.7 var(--lab-display); }
 .project-brief-result > span { flex-shrink: 0; }
+.project-brief-result > p, #outcome > p { text-wrap: balance; }
 .project-brief-result .field-icon { flex: none; width: 20px; height: 20px; color: var(--lab-warm); align-self: start; margin-top: 3px; }
 .project-brief-result em { color: var(--lab-warm); font-style: normal; }
 .project-brief-links { display: flex; flex-wrap: wrap; gap: 0 24px; }

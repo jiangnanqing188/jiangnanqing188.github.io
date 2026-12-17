@@ -100,7 +100,7 @@ description: 江南的个人介绍、技术栈、成长经历、机器人项目�
 </section>
 <section class="detail-section" id="results">
 <h2><span class="chapter-number">04</span><i aria-hidden="true">/</i>团队一起取得的成绩。</h2>
-<p class="muted">以下均为团队参赛结果，证书已核对。各项目中的个人职责与协作边界见项目档案。</p>
+<p class="muted">以下均为团队参赛结果，证书已核对。</p>
 <div id="notebook-awards">
 </div>
 </section>

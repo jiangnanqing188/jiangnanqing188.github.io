@@ -13,7 +13,7 @@
     - 人员、锥筒、地雷和射击任务的主流程集成
     - 版本基线、实车证据判断、候选取舍与决赛回退
   boundary: 更换系统后的比赛代码与系统适配由本人独立完成；队友主要负责焊接；工程师调整了 IMU 配置并协助确认现场硬件问题。
-  result: 全国总决赛一等奖
+  result: 国家一等奖
   evidence: 2026 睿抗机器人开发者大赛（RAICOM）全域安防竞赛项目；纯点位版本完成正式比赛全程；3 篇项目记录分别说明工程取舍与验证边界
   cover: /img/covers/ruikang-competition.webp
   route:
@@ -93,17 +93,18 @@
   title: ISCC 微型工厂
   preview_label: ISCC 微型工厂
   status: completed
-  period: 线上比赛与限时录制阶段
+  period: 2025、2026 两届
+  award_year: "2026"
   team: 3 人团队
-  role: 通信加密 · HMI 按钮制作
-  summary: 围绕 PLC 控制、工厂仿真、HMI 按钮与通信加密，复盘比赛链路和最容易踩坑的配置点。
+  role: 2025：通信加密与 HMI 按钮制作
+  summary: 围绕 PLC 控制、工厂仿真、HMI 按钮与通信加密，复盘 2025 年的比赛流程和最容易踩坑的配置点。
   problem: 在 2.5 小时内让 PLC、仿真、HMI、通信加密和录制流程并行完成并正确衔接。
   responsibilities:
     - 负责工程师站与 PLC 之间的通信加密配置
     - 完成加密后制作 HMI 控制按钮，协助压缩整套录制时间
   boundary: 本人负责通信加密和 HMI 按钮制作；两位队友负责编写与修改 PLC 程序。文章记录完整赛道流程，但不把 PLC 代码归为本人完成。
-  result: 2025 ISCC 全国总决赛微型工厂模拟产线任务挑战三等奖；完成加密、HMI 按钮与限时录制流程复盘
-  evidence: 1 篇比赛流程记录与过程截图；正文已区分本人和队友职责
+  result: 2026 年国家一等奖，2025 年国家三等奖。
+  evidence: 两届获奖证书均已核对。分工、复盘和过程截图对应 2025 年微型工厂模拟产线任务挑战。
   cover: /img/covers/iscc-plc.png
   route:
     - PLC 协作接口
