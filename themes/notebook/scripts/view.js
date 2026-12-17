@@ -275,7 +275,7 @@ ${this.partial('_partial/reading-map', {stations})}
   ${heading(p.code,p.title,p.summary)}
   <section class="project-brief" aria-label="项目概要">
     <dl class="project-brief-facts"><div><dt>项目周期</dt><dd>${esc(p.period)}</dd></div><div><dt>团队</dt><dd>${esc(p.team)}</dd></div><div class="brief-role"><dt>本人角色</dt><dd>${esc(p.role)}</dd></div></dl>
-    <div class="project-brief-result">${icon('trophy')}<span>团队成果</span><p>${esc(p.result).replace(/(?:国家)?(?:一等奖|三等奖)/g, value => `<em>${value}</em>`)}</p></div>
+    <div class="project-brief-result">${icon('trophy')}<span>团队成果</span><p>${esc(p.result).replace(/全国总决赛[一三]等奖/g, value => `<em>${value}</em>`)}</p></div>
     <nav class="project-brief-links" aria-label="项目阅读入口"><a href="#responsibility">本人职责 ↓</a><a href="#outcome">结果与证据 ↓</a><a href="#project-notes">相关记录（${related.length}）↓</a></nav>
   </section>
   <figure class="project-detail-cover print-photo"><img src="${projectCover(p)}" alt="${esc(projectAlt(p))}" width="1200" height="675"><figcaption>AI 概念插画 · 非比赛现场照片</figcaption></figure>

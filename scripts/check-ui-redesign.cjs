@@ -110,10 +110,10 @@ function checkUiRedesign() {
     contains(body, projects.find(p => p.id === 'ruikang').role, 'Representative project responsibility');
     const results = elements(body, 'section').find(item => hasClass(item.attrs, 'result-strip')).inner;
     contains(results, '团队参赛成果', 'Homepage team attribution');
-    contains(results, '睿抗 · 国家一等奖', 'Homepage RAICOM result');
+    contains(results, '睿抗 · 全国总决赛一等奖', 'Homepage RAICOM result');
     assert.doesNotMatch(text(results), /94\s*分/, 'Homepage results must not promote the RAICOM score');
     const ticket = elements(body, 'span').find(item => hasClass(item.attrs, 'result-ticket'));
-    assert.equal(text(ticket.inner).trim(), '国家一等奖');
+    assert.equal(text(ticket.inner).trim(), '全国总决赛一等奖');
     for (const href of ['/projects/', '/about/', '/archives/']) assert.ok(linkedPaths(body).includes(href), `Homepage entry missing: ${href}`);
   });
 
@@ -272,8 +272,9 @@ function checkUiRedesign() {
       assert.match(project.team, /^3\s*人团队(?:\s*·.*)?$/, `${project.id}: confirmed three-person team size`);
       for (const value of [project.period, project.team, project.role, project.result, project.boundary, ...project.responsibilities]) contains(body, value, `${project.id} facts`);
     }
-    assert.match(projects.find(p => p.id === 'pharmacy').result, /智慧药房三等奖/, 'Pharmacy award must not be upgraded');
-    assert.match(projects.find(p => p.id === 'yolov5').result, /智慧农业一等奖/, 'Agriculture award must remain first prize');
+    assert.match(projects.find(p => p.id === 'pharmacy').result, /智慧药房）全国总决赛三等奖/, 'Pharmacy award must not be upgraded');
+    assert.match(projects.find(p => p.id === 'yolov5').result, /智慧农业）全国总决赛一等奖/, 'Agriculture award must remain first prize');
+    assert.equal(achievements.find(a => a.id === 'smart-community').result, '省级三等奖');
     const rows = elements(main(about), 'div').filter(item => hasClass(item.attrs, 'award'));
     assert.equal(rows.length, achievements.length);
     for (const entry of achievements) {
@@ -283,10 +284,10 @@ function checkUiRedesign() {
       assert.deepEqual(tags(row.inner, 'a').map(a => a.href), entry.href ? [entry.href] : [], `Award link: ${entry.id}`);
     }
     const iscc = elements(main(projectIndex), 'article').find(item => item.attrs.id === 'project-iscc');
-    contains(iscc.inner, '2026 国家一等奖', 'Latest ISCC team result');
+    contains(iscc.inner, '2026 全国总决赛一等奖', 'Latest ISCC team result');
     const recap = page(posts.find(post => post.log_id === '002').href);
     const recapSummary = elements(main(recap), 'section').find(item => hasClass(item.attrs, 'article-project-summary'));
-    contains(recapSummary.inner, '2025 国家三等奖', 'ISCC recap covers the 2025 competition');
+    contains(recapSummary.inner, '2025 全国总决赛三等奖', 'ISCC recap covers the 2025 competition');
     assert.doesNotMatch(text(recapSummary.inner), /一等奖/);
     const ruikang = '/projects/ruikang/';
     const award = rows.find(item => text(item.inner).includes('睿抗智能侦察车'));
@@ -294,7 +295,7 @@ function checkUiRedesign() {
     const summary = elements(main(page(ruikang)), 'section').find(item => hasClass(item.attrs, 'project-brief'));
     const outcome = elements(main(page(ruikang)), 'section').find(item => item.attrs.id === 'outcome');
     for (const item of [award, listing, summary, outcome]) {
-      contains(item.inner, '国家一等奖', 'Public RAICOM award summary');
+      contains(item.inner, '全国总决赛一等奖', 'Public RAICOM award summary');
       assert.doesNotMatch(text(item.inner), /94\s*分/, 'Keep the score in the original writing, not the award summary');
     }
     contains(main(about), '团队', 'Awards remain team results');

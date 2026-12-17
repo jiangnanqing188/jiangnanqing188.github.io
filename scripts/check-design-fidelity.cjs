@@ -307,13 +307,13 @@ async function main() {
           const section = await page.locator(selector).boundingBox();
           assert.ok(section && section.y + section.height <= strip.y + 1, `${selector} must precede project results`);
         }
-        const award = page.getByRole('link', {name: '睿抗 · 国家一等奖', exact: true});
+        const award = page.getByRole('link', {name: '睿抗 · 全国总决赛一等奖', exact: true});
         const awardRect = await award.boundingBox();
         assert.ok(awardRect && awardRect.y >= strip.y && awardRect.y + awardRect.height <= strip.y + strip.height);
         assert.equal(await award.getAttribute('href'), '/projects/ruikang/');
         const links = await page.locator('.result-strip a').evaluateAll(elements => elements.map(e => e.getAttribute('href')));
         assert.deepEqual(links, ['/about/#results', '/projects/ruikang/', '/projects/#project-yolov5', '/projects/#project-iscc', '/projects/', '/archives/']);
-        assert.equal(await page.getByRole('link', {name: 'ISCC 2026 · 国家一等奖', exact: true}).getAttribute('href'), '/projects/#project-iscc');
+        assert.equal(await page.getByRole('link', {name: 'ISCC 2026 · 全国总决赛一等奖', exact: true}).getAttribute('href'), '/projects/#project-iscc');
         for (const link of links) assert.equal((await page.request.get(base + link)).status(), 200, `Result strip link: ${link}`);
         await noOverflow(page, `${label} home`);
         await page.screenshot({path: path.join(qa, `${label}-home-light.png`)});
@@ -337,7 +337,7 @@ async function main() {
         assert.ok(contacts.hrefs.includes('mailto:jiangnanqingwqw@163.com'));
         assert.ok(!contacts.hrefs.some(href => /^(tel:|weixin:)|wpa\.qq|qm\.qq/i.test(href)), 'Unexpected phone/WeChat/QQ contact link');
         assert.ok(!/(?:^|\D)1[3-9]\d{9}(?:\D|$)|(?:QQ|微信|wechat)\s*[:：号]?\s*[a-zA-Z0-9_-]{5,}/i.test(contacts.text), 'Unexpected extra contact identifier');
-        assert.equal(await page.locator('.award').filter({hasText: '睿抗智能侦察车'}).locator('.award-result').innerText(), '国家一等奖');
+        assert.equal(await page.locator('.award').filter({hasText: '睿抗智能侦察车'}).locator('.award-result').innerText(), '全国总决赛一等奖');
         await noOverflow(page, `${label} about`);
         await page.screenshot({path: path.join(qa, `${label}-about-light.png`)});
         const nav = page.locator('nav[aria-label="关于页导航"]');
@@ -909,7 +909,7 @@ async function main() {
         assert.equal(artwork.src, width <= 760 ? projectImages.ruikang : '/img/fieldnotes/project-banner-ac71989ce5.webp');
         assert.equal(artwork.fit, 'contain');
         assert.ok(artwork.ratioError < .02, 'Responsive art should use its original aspect ratio');
-        assert.equal(await spread.locator('.result-ticket').innerText(), '国家一等奖');
+        assert.equal(await spread.locator('.result-ticket').innerText(), '全国总决赛一等奖');
         assert.equal(await spread.getByRole('link', {name:'项目档案 ↗', exact:true}).getAttribute('href'), '/projects/ruikang/');
         assert.match(await spread.getByRole('link', {name:'阅读复盘', exact:false}).getAttribute('href'), /睿抗赛94分复盘/);
         await noOverflow(page, `Home spread at ${width}px`);

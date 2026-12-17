@@ -99,7 +99,7 @@
 .project-brief-result > span { flex-shrink: 0; }
 .project-brief-result > p, #outcome > p { text-wrap: balance; }
 .project-brief-result .field-icon { flex: none; width: 20px; height: 20px; color: var(--lab-warm); align-self: start; margin-top: 3px; }
-.project-brief-result em { color: var(--lab-warm); font-style: normal; }
+.project-brief-result em { display: inline-block; color: var(--lab-warm); font-style: normal; }
 .project-brief-links { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .project-brief-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--lab-blue); text-decoration: underline; text-underline-offset: 5px; font-size: .9rem; }
 .project-stack .tags { margin: 12px 0 24px; }
