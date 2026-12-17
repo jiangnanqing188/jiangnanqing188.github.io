@@ -9,13 +9,13 @@
   <script>try{if(localStorage.getItem('lab-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
   <title>项目档案 · 江南的碎碎念</title><meta name="description" content="按项目查看江南在机器人比赛、计算机视觉和工业控制实践中负责的问题、系统边界、验证结果与工程记录。"><meta name="keywords" content="移动机器人, ROS, AI编程, 计算机视觉, Python, 机器人比赛, 比赛复盘"><meta name="author" content="江南"><meta name="generator" content="Hexo 7.3.0"><link rel="canonical" href="https://jiangnanqing188.github.io/projects/"><meta property="og:type" content="website"><meta property="og:title" content="项目档案"><meta property="og:description" content="按项目查看江南在机器人比赛、计算机视觉和工业控制实践中负责的问题、系统边界、验证结果与工程记录。"><meta property="og:url" content="https://jiangnanqing188.github.io/projects/"><meta property="og:site_name" content="江南的碎碎念"><meta property="og:locale" content="zh_CN"><meta property="og:image" content="https://jiangnanqing188.github.io/img/workshop/ruikang-blueprint.webp"><meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/img/avatar.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="/css/notebook.css?v=5714a3318341">
+  <link rel="stylesheet" href="/css/notebook.css?v=148469f9166c">
   <link rel="stylesheet" href="/css/pet.css?v=2404ab9a094c">
   <script src="/js/notebook.js?v=87f3bb605600" defer></script>
   <script src="/js/pet.js?v=d0681932cb19" defer></script>
   <script src="/js/giscus-manager.js" defer></script>
   
-  <link rel="stylesheet" href="/css/inner.css?v=d132e729d84b">
+  <link rel="stylesheet" href="/css/inner.css?v=ede59cb4012e">
   
   
   
@@ -37,7 +37,7 @@
     }
     @media (max-width:360px) { .site-header .brand { font-size:14px; gap:8px; } .site-header .brand>span:last-child { padding-left:8px; } }
   </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","url":"https://jiangnanqing188.github.io/projects/","name":"项目档案","description":"按项目查看江南在机器人比赛、计算机视觉和工业控制实践中负责的问题、系统边界、验证结果与工程记录。","mainEntity":{"@type":"ItemList","numberOfItems":4,"itemListElement":[{"@type":"ListItem","position":1,"url":"https://jiangnanqing188.github.io/projects/#project-ruikang","name":"睿抗智能侦察车","description":"从定位、航点与视觉候选一路调到正式赛场，保留失败方案、回退判断和最后采用的纯点位路线。"},{"@type":"ListItem","position":2,"url":"https://jiangnanqing188.github.io/projects/#project-pharmacy","name":"智慧药房双车系统","description":"将导航、OCR、双车隔离、视觉联调和现场恢复串成一条可重复检查的机器人比赛工作流。"},{"@type":"ListItem","position":3,"url":"https://jiangnanqing188.github.io/projects/#project-yolov5","name":"智慧农业 · YOLOv5 视觉训练","description":"前期完成智慧农业智能车主代码和硬编码路径，并独立完成授粉 YOLO 模型的数据、训练与部署；后期主要处理摄像头问题。"},{"@type":"ListItem","position":4,"url":"https://jiangnanqing188.github.io/projects/#project-iscc","name":"ISCC 微型工厂","description":"围绕 PLC 控制、工厂仿真、HMI 按钮与通信加密，复盘比赛链路和最容易踩坑的配置点。"}]}}</script></head>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","url":"https://jiangnanqing188.github.io/projects/","name":"项目档案","description":"按项目查看江南在机器人比赛、计算机视觉和工业控制实践中负责的问题、系统边界、验证结果与工程记录。","mainEntity":{"@type":"ItemList","numberOfItems":4,"itemListElement":[{"@type":"ListItem","position":1,"url":"https://jiangnanqing188.github.io/projects/#project-ruikang","name":"睿抗智能侦察车","description":"从定位、航点与视觉候选一路调到正式赛场，保留失败方案、回退判断和最后采用的纯点位路线。"},{"@type":"ListItem","position":2,"url":"https://jiangnanqing188.github.io/projects/#project-pharmacy","name":"智慧药房双车系统","description":"将导航、OCR、双车隔离、视觉联调和现场恢复串成一条可重复检查的机器人比赛工作流。"},{"@type":"ListItem","position":3,"url":"https://jiangnanqing188.github.io/projects/#project-yolov5","name":"智慧农业 · YOLOv5 视觉训练","description":"前期完成智慧农业智能车主代码和硬编码路径，并独立完成授粉 YOLO 模型的数据、训练与部署；后期主要处理摄像头问题。"},{"@type":"ListItem","position":4,"url":"https://jiangnanqing188.github.io/projects/#project-iscc","name":"ISCC 微型工厂","description":"围绕 PLC 控制、工厂仿真、HMI 按钮与通信加密，复盘 2025 年的比赛流程和最容易踩坑的配置点。"}]}}</script></head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header class="site-header"><div class="header-inner">
@@ -58,7 +58,7 @@
         <span aria-hidden="true">02</span>智慧药房<svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M8 6h10v10"/></svg>
       </button><button type="button" class="project-picker-choice" aria-pressed="false" data-project-title="智慧农业 · YOLOv5 视觉训练" data-project-role="前期主代码 · YOLO 模型主责" data-project-award="全国总决赛一等奖" data-project-href="/projects/yolov5/">
         <span aria-hidden="true">03</span>智慧农业视觉<svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M8 6h10v10"/></svg>
-      </button><button type="button" class="project-picker-choice" aria-pressed="false" data-project-title="ISCC 微型工厂" data-project-role="通信加密 · HMI 按钮制作" data-project-award="全国总决赛三等奖" data-project-href="/projects/iscc/">
+      </button><button type="button" class="project-picker-choice" aria-pressed="false" data-project-title="ISCC 微型工厂" data-project-role="2025：通信加密与 HMI 按钮制作" data-project-award="2026 全国总决赛一等奖" data-project-href="/projects/iscc/">
         <span aria-hidden="true">04</span>ISCC 微型工厂<svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M8 6h10v10"/></svg>
       </button>
     </div>
@@ -130,13 +130,13 @@
             <span class="project-cover-tab" aria-hidden="true"><svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M8 6h10v10"/></svg></span>
           </span>
           <div class="project-list-copy">
-            <small>线上比赛与限时录制阶段 · 3 人团队</small>
+            <small>2025、2026 两届 · 3 人团队</small>
             <h3>ISCC 微型工厂</h3>
-            <p class="project-prize"><svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0Zm5 12v5m-4 1h8M7 5H3v3a4 4 0 0 0 4 4m10-7h4v3a4 4 0 0 1-4 4"/></svg>团队 · 全国总决赛三等奖</p>
-            <p class="project-role">通信加密 · HMI 按钮制作</p>
+            <p class="project-prize"><svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0Zm5 12v5m-4 1h8M7 5H3v3a4 4 0 0 0 4 4m10-7h4v3a4 4 0 0 1-4 4"/></svg>团队 · 2026 全国总决赛一等奖</p>
+            <p class="project-role">2025：通信加密与 HMI 按钮制作</p>
           </div>
         </a>
-        <p class="project-list-description">围绕 PLC 控制、工厂仿真、HMI 按钮与通信加密，复盘比赛链路和最容易踩坑的配置点。</p>
+        <p class="project-list-description">围绕 PLC 控制、工厂仿真、HMI 按钮与通信加密，复盘 2025 年的比赛流程和最容易踩坑的配置点。</p>
         <div class="project-list-extra"><span><span>TIA Portal V16</span> · <span>PLC</span> · <span>HMI</span> · <span>VPN</span></span>
           <a href="/projects/iscc/#project-notes">1 篇手记 <svg class="field-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M8 6h10v10"/></svg></a>
         </div>
